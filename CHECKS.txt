@@ -1,0 +1,312 @@
+Linux / Python 3.12.16
+
+=== python check_project.py / exit 0 ===
+Restored 739 verified vendor files.
+OK: 93 required project files.
+PASS: pinned source and patch manifest
+Build: PRO-WebUI-2026.12.13-r10-hybrid-alpha4-moe-fix10-rc2
+All native SearXNG TOML files valid.
+Native limiter schema and JSON data validated.
+
+
+=== python test_agent_flags.py / exit 0 ===
+OK: combined screen/web persists and searches explicit task only; local multimodal answer
+OK: JavaScript checkbox combination and status
+
+
+=== python test_audio.py / exit 0 ===
+OK: real PCM RMS/peak, silence, 48kHz WAV to 16kHz float32 bypass, pinned speech dependencies
+
+
+=== python test_audit.py / exit 0 ===
+....
+----------------------------------------------------------------------
+Ran 4 tests in 2.797s
+
+OK
+Audited Python 3.12 syntax: 504 files; verified vendor: 739 files
+Parsed configs: 6 TOML, 13 JSON, 4 YAML
+
+
+=== python test_autonomy.py / exit 0 ===
+OK: R8 routing, installed app discovery, Unicode validation, invalid JSON/blocked/failed action recovery, UIA context
+Авто: Основная модель — Qwen4 35B; одна основная текстовая модель
+Модель: text; режим: legacy; thinking=False; активна: fast
+OK: R8 answer recovery with primary model and explicit offline override
+
+
+=== python test_browser_consent.py / exit 0 ===
+SKIP: no installed Chromium/Chrome: BrowserType.launch: Target page, context or browser has been closed
+Browser logs:
+
+<launching> /usr/bin/chromium --disable-field-trial-config --disable-background-networking --disable-background-timer
+
+
+=== python test_browser_guard.py / exit 0 ===
+SKIP: no Chrome
+
+
+=== python test_collab.py / exit 0 ===
+OK: persisted work mode, model identity, real route reason, installed/mismatch/manual/deep/start failure, auth/error classification
+OK: previously read sources survive a later browser failure
+SKIP: Chrome unavailable: BrowserType.launch: Target page, context or browser has been closed
+Browser logs:
+
+<launching> /usr/bin/chromium --disable-field-trial-config --disable-backgrou
+
+
+=== python test_desktop_control.py / exit 0 ===
+OK: direct Opera launch, action validation, local-only control, stop, approval, model action loop (mocked)
+OK: Manager direct app launch bypasses model loading and screenshot
+
+
+=== python test_engine_bundle.py / exit 0 ===
+Архив старого движка: /tmp/tmpxlzpjiga/data/engine-history/vulkan-3d52ddceb1fd
+Архив старого движка: /tmp/tmpxlzpjiga/data/engine-history/cuda-fab5116f38c0
+Архив старого движка: /tmp/tmpxlzpjiga/data/engine-history/qwen4-moe-alpha4-74f2a8bf7a07
+Активный Vulkan: /tmp/tmpxlzpjiga/data/llama/alpha4-vulkan-fix2/vulkan | 62e9a6c5690a52758c4c0e0ae2512b3f5ddb6d1c-localagent-moe-fix1
+Активный Vulkan: /tmp/tmpxlzpjiga/data/llama/alpha4-vulkan-fix2/vulkan | 62e9a6c5690a52758c4c0e0ae2512b3f5ddb6d1c-localagent-moe-fix1
+Архив старого движка: /tmp/tmpxlzpjiga/data/engine-history/vulkan-bb1bb6cc1ada
+Активный Vulkan: /tmp/tmpxlzpjiga/data/llama/alpha4-vulkan-fix2/vulkan | 62e9a6c5690a52758c4c0e0ae2512b3f5ddb6d1c-localagent-moe-fix1
+PASS: new engine only, version/hash, idempotent install, archive old engines, preserve models, reject corrupt package, reject mixed DLLs
+
+
+=== python test_fast_search.py / exit 0 ===
+OK: fast search, deduplication, source excerpts, no intermediate LLM or unverified memory writes, cancellation
+
+
+=== python test_final.py / exit 0 ===
+test_backup_order (__main__.Final.test_backup_order) ... ok
+test_bad_clock (__main__.Final.test_bad_clock) ... ok
+test_bad_digest (__main__.Final.test_bad_digest) ... ok
+test_driver_filter (__main__.Final.test_driver_filter) ... ok
+test_free_vram (__main__.Final.test_free_vram) ... ok
+test_frozen_single_copy (__main__.Final.test_frozen_single_copy) ... ok
+test_full_tune_resume (__main__.Final.test_full_tune_resume) ... ok
+test_http_benchmark (__main__.Final.test_http_benchmark) ... ok
+test_journal (__main__.Final.test_journal) ... ok
+test_local_diag (__main__.Final.test_local_diag) ... ok
+test_pause_resume_stop (__main__.Final.test_pause_resume_stop) ... ok
+test_percent_time (__main__.Final.test_percent_time) ... ok
+test_preserve_settings (__main__.Final.test_preserve_settings) ... ok
+test_protect_user_file (__main__.Final.test_protect_user_file) ... ok
+test_pruning (__main__.Final.test_pruning) ... ok
+test_reject_invalid_generation (__main__.Final.test_reject_invalid_generation) ... ok
+test_resume_and_failed_winner (__main__.Final.test_resume_and_failed_winner) ... ok
+test_rtx_move (__main__.Final.test_rtx_move) ... ok
+test_strata_control (__main__.Final.test_strata_control) ... ok
+test_sub_tick_benchmark (__main__.Final.test_sub_tick_benchmark) ... ok
+test_variants (__main__.Final.test_variants) ... ok
+
+----------------------------------------------------------------------
+Ran 21 tests in 0.801s
+
+OK
+Скачивание a.zip: 100.0% · осталось 0.0% · 0/0 МБ · осталось ~0 с
+VRAM перед запуском: {'free_mib': 11000, 'total_mib': 16384}
+Сохранена папка с изменениями: /tmp/tmpv0mbu7m4/fix10-managed/llama-cuda
+Скачивание strata-control-0.1.79-windows-x86_64.zip: 100.0% · осталось 0.0% · 0/0 МБ · осталось ~0 с
+Проверенный архив установлен: strata-cuda v1
+
+
+=== python test_gpu2_regression.py / exit 0 ===
+.......
+----------------------------------------------------------------------
+Ran 7 tests in 0.026s
+
+OK
+
+
+=== python test_gpu_settings.py / exit 0 ===
+test_argv (__main__.GPUSettings.test_argv) ... ok
+test_browser_settings (__main__.GPUSettings.test_browser_settings) ... skipped 'No Chromium/Chrome: BrowserType.launch: Target page, context or browser has been closed\nBrowser logs:\n\n<launching> /usr/bin/chromium --disable-field-trial-config --disable-backgrou'
+test_profiles (__main__.GPUSettings.test_profiles) ... ok
+test_save (__main__.GPUSettings.test_save) ... ok
+test_validation (__main__.GPUSettings.test_validation) ... ok
+
+----------------------------------------------------------------------
+Ran 5 tests in 2.171s
+
+OK (skipped=1)
+
+
+=== python test_hybrid_search.py / exit 0 ===
+s.......
+----------------------------------------------------------------------
+Ran 8 tests in 0.039s
+
+OK (skipped=1)
+
+
+=== python test_intelligent.py / exit 0 ===
+OK: independent Auto selection, cookie opt-in/reject/no unrelated click, exact subject filter, repeat research, requested minimum, incomplete status
+
+
+=== python test_model_router.py / exit 0 ===
+OK: alternate verified folder, exact manifest file, reject unknown GGUF, one main text model, reasoning request, manual model preserved
+
+
+=== python test_model_status.py / exit 0 ===
+OK: installed, missing, mismatched, partial, running and stopped model inventory
+
+
+=== python test_moe_optimizer.py / exit 0 ===
+test_benchmark (__main__.Tests.test_benchmark) ... ok
+test_cache_stats (__main__.Tests.test_cache_stats) ... ok
+test_engine_args (__main__.Tests.test_engine_args) ... ok
+test_extended_cache_range (__main__.Tests.test_extended_cache_range) ... ok
+test_kv_cache_capability (__main__.Tests.test_kv_cache_capability) ... ok
+test_launch_calibrates_and_reuses (__main__.Tests.test_launch_calibrates_and_reuses) ... ok
+test_migration (__main__.Tests.test_migration) ... ok
+test_profile_save (__main__.Tests.test_profile_save) ... ok
+test_removed_14b (__main__.Tests.test_removed_14b) ... ok
+test_shards (__main__.Tests.test_shards) ... ok
+test_ui_fields (__main__.Tests.test_ui_fields) ... ok
+
+----------------------------------------------------------------------
+Ran 11 tests in 0.024s
+
+OK
+
+
+=== python test_multi_engine.py / exit 0 ===
+.....
+----------------------------------------------------------------------
+Ran 5 tests in 0.010s
+
+OK
+
+
+=== python test_multi_search.py / exit 0 ===
+OK: six engines, manual exclusion, auto selection, URL deduplication, four-page batches, source collection before analysis, cancellation
+
+
+=== python test_multiagent.py / exit 0 ===
+OK: arbitrary instructions, validation and screen plus web, external verification blocked
+OK: in-memory screenshot encoding, selected monitors
+OK: actual worker with mocked VL, screen never uses browser, queue, repeat, history, stop, reset on restart and privacy when changing modes
+OK: live HTTP and dispatch for 7 agent commands; foreign origin denied
+
+
+=== python test_reasoning.py / exit 0 ===
+.........
+----------------------------------------------------------------------
+Ran 9 tests in 0.020s
+
+OK
+
+
+=== python test_search_repair.py / exit 0 ===
+Ручной выбор: Основная модель — Qwen4 35B
+Модель: text; режим: legacy; thinking=False; активна: text
+Ручной выбор: Основная модель — Qwen4 35B
+Модель: text; режим: legacy; thinking=False; активна: text
+OK: exact Riga test prompt, minimum relevant sources, multilingual queries, stale pages, content dedup, collect before model, visible sources, truncation fallback, offline context isolation, late calendar section, Bing redirect, blank messages
+
+
+=== python test_searx_native.py / exit 0 ===
+......
+----------------------------------------------------------------------
+Ran 6 tests in 1.464s
+
+OK
+
+
+=== python test_sequential.py / exit 0 ===
+Авто: Основная модель — Qwen4 35B; одна основная текстовая модель
+Модель: text; режим: legacy; thinking=False; активна: text
+Ручной выбор: Основная модель — Qwen4 35B
+Модель: text; режим: legacy; thinking=False; активна: text
+Ручной выбор: Основная модель — Qwen4 35B
+Модель: text; режим: legacy; thinking=False; активна: text
+OK: consent labels and policy, primary text model, manual model, dynamic output budget and continuation
+SKIP: no Chrome
+
+
+=== python test_speech_output.py / exit 0 ===
+OK: speech text cleanup, validation, Unicode payload, completion, stop (mock Windows process)
+OK: neural routing, chunking, voice selection (mock inference)
+
+
+=== python test_visual_research.py / exit 0 ===
+...s
+----------------------------------------------------------------------
+Ran 4 tests in 1.079s
+
+OK (skipped=1)
+Авто: Основная модель — Qwen4 35B; одна основная текстовая модель
+Модель: text; режим: legacy; thinking=False; активна: text
+Авто: Основная модель — Qwen4 35B; одна основная текстовая модель
+Модель: text; режим: legacy; thinking=False; активна: text
+
+
+=== python test_web_bridge.py / exit 0 ===
+OK: live local HTTP, 34 action routes and mock dispatch, busy guard, invalid action/origin rejection, unique HTML IDs, direct sensor source
+
+
+=== python selftest.py / exit 0 ===
+LocalAgent PRO — dashboard and direct AMD
+память
+  ok   дедупликация
+  ok   поиск по словоформе
+  ok   decide: верно
+файлы
+файл a.txt: 1 фрагментов
+  ok   txt (cp1251)
+  ok   картинка сохраняется
+загрузчик и автообновление
+  ok   докачка (Range)
+  ok   выбор VL + mmproj
+  ok   проверка интервала 3 дня
+  ok   до истечения 3 дней обновление не запускается
+найдена новая версия repo/test [Q4_K_M], начинаю загрузку и перезапись…
+  ok   обновление переключило манифест и сохранило старую
+переключение моделей Qwen4 <-> VL
+  ok   авто: программирование -> text
+  ok   авто: приложено фото -> vision (VL)
+  ok   авто: вопрос про картинку -> vision (VL)
+  ok   ручной режим text -> всегда text
+  ok   ручной режим vision -> всегда vision
+поиск и телеметрия
+  ok   Google: распаковка URL и фильтрация дублей
+  ok   статус без запуска Chrome
+  ok   Ручной Bing без скрытых поисковиков
+  ok   Авто: Bing доступен при отсутствии результатов Google
+  ok   монитор без оборудования не падает
+независимые ответы на исходный вопрос без JSON
+  ok   исходный вопрос передаётся дословно
+  ok   даты, переносы, числа, язык сохраняются
+  ok   резервные ИИ и дословный вопрос без дублей
+  ok   черновик, история, JSON, ID не отправлены
+  ok   обычный текст ответа принят, эхо отклонено
+  ok   одно сравнение только локально
+  ok   нет передачи истории даже в локальное сравнение
+  ok   обычные ответы, итог и предупреждение
+  ok   остановка до следующего ИИ
+  ok   текст интерфейса не принимается за ответ
+  ok   эхо в DOM отбрасывается
+  ok   ответ, повторяющий вопрос, сохраняется
+  ok   видимая ссылка сохраняется, не-HTTP исключены
+  ok   ожидание браузера отменяется
+Обычный режим: обнаружены рассуждения (8 символов)
+  ok   SSE: текст и служебные пакеты
+  ok   запрошены usage и прогресс
+  ok   реальные токены и скорость из SSE
+  ok   докачка: скорость только новых байтов
+  ok   загрузка завершена: 100 процентов и 0 секунд
+  ok   общий прогресс нескольких файлов
+  ok   AMD: valid supported values only
+  ok   AMD: no GPU or driver does not stop app
+  ok   No invented readings
+  ok   Microphone module imports without device
+  ok   AIDA64: официальный XML
+  ok   живой прогресс промпта
+  ok   счётчики запроса без старых токенов
+  ok   точная статистика SSE имеет приоритет
+  ok   авто: перевод
+  ok   авто: музыка
+  ok   ручная модель
+  ok   WAV синтез
+
+ВСЁ ОК
+

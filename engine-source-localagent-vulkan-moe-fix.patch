@@ -1,0 +1,276 @@
+diff --git a/src/llama-moe-cache.cpp b/src/llama-moe-cache.cpp
+--- a/src/llama-moe-cache.cpp
++++ b/src/llama-moe-cache.cpp
+@@ -1,4 +1,5 @@
+ #include "llama-moe-cache.h"
++#include "llama-moe-cache-split.h"
+ 
+ #include "llama-graph.h"
+ #include "llama-impl.h"
+@@ -940,6 +941,7 @@
+         ggml_context_ptr ctx;
+         ggml_backend_buffer_ptr buf;
+         size_t buf_size = 0;
++        size_t bank_limit = SIZE_MAX;
+     };
+ 
+     // layers of the same device with the same expert tensor layout share the banks and the LRU of a group
+@@ -951,6 +953,7 @@
+         std::vector<std::array<int64_t, LLAMA_MOE_CACHE_SCALE_COUNT>> scale_rows;
+         std::vector<llama_moe_cache_scales> scale_banks;
+         size_t n_scalar = 0; // per-tensor scales of all layers
++        std::vector<size_t> layer_scalars;
+         size_t host_bytes = 0;
+         int32_t n_slots = 0;
+         moe_cache_lru lru;
+@@ -1099,6 +1102,7 @@
+             }
+             it->layers.push_back(il);
+             it->n_scalar += n_scalar;
++            it->layer_scalars.push_back(n_scalar);
+             for (size_t ip = 0; ip < experts.size(); ++ip) {
+                 const size_t bytes = ggml_nbytes(experts[ip]) + (scale_rows[ip][0] + scale_rows[ip][1])*experts[ip]->ne[2]*sizeof(float);
+                 it->host_bytes         += bytes;
+@@ -1158,6 +1162,78 @@
+             }
+         }
+ 
++        // A shared MoE bank is one tensor. The generic allocator cannot split
++        // that tensor even when enough aggregate VRAM is available. Partition
++        // groups before constructing banks, views, LRU maps and trace headers.
++        auto group_budget = [&](const group & g) -> size_t {
++            const device & d = devices[g.id];
++            return (size_t) ((double) size*d.split/split_sum*g.host_bytes/d.host_bytes);
++        };
++        auto budget_slots = [&](const group & g) -> int32_t {
++            const int32_t maximum = (int32_t) (g.layers.size()*g.ref[0]->ne[2]);
++            const size_t budget = group_budget(g);
++            return llama_moe_cache_split::max_slots(maximum, [&](int32_t slots) {
++                return alloc_size(g, slots) <= budget;
++            });
++        };
++        for (device & d : devices) {
++            if (d.host_bytes == 0 || strncmp(ggml_backend_buft_name(d.buft), "Vulkan", 6) != 0) continue;
++            // Prefer the actual allocation/descriptor limit, not the backend's
++            // smaller preferred suballocation block. Older Vulkan DLLs lack
++            // this optional proc, so keep a conservative fallback.
++            const auto dev = ggml_backend_get_device(d.backend);
++            using limit_fn = size_t (*)(ggml_backend_dev_t);
++            const auto get_limit = reinterpret_cast<limit_fn>(ggml_backend_reg_get_proc_address(
++                    ggml_backend_dev_backend_reg(dev), "ggml_backend_vk_moe_bank_limit"));
++            const size_t limit = get_limit ? get_limit(dev) : 0;
++            d.bank_limit = limit > 0 ? limit : std::min(ggml_backend_buft_get_max_size(d.buft), size_t(2147418112));
++            LLAMA_LOG_INFO("%s: LocalAgent Vulkan MoE bank limit = %zu bytes (%s)\n", __func__,
++                    d.bank_limit, limit > 0 ? "driver limits" : "conservative fallback");
++        }
++        auto bank_limit = [&](const group & g) -> size_t { return devices[g.id].bank_limit; };
++        auto banks_fit = [&](const group & g, int32_t slots) -> bool {
++            const size_t limit = bank_limit(g);
++            if (limit == SIZE_MAX || slots == 0) return true;
++            const size_t alignment = ggml_backend_buft_get_alignment(devices[g.id].buft);
++            const size_t count = (size_t) slots + n_zero + 1;
++            for (size_t ip = 0; ip < g.ref.size(); ++ip) {
++                if (!llama_moe_cache_split::bank_fits(g.ref[ip]->nb[2], count, alignment, limit)) return false;
++                for (int64_t rows : g.scale_rows[ip]) {
++                    if (rows > 0 && !llama_moe_cache_split::bank_fits((size_t) rows*sizeof(float), count, alignment, limit)) return false;
++                }
++            }
++            return true;
++        };
++        std::vector<group> split_groups;
++        for (group & g : groups) {
++            if (banks_fit(g, budget_slots(g))) {
++                split_groups.push_back(std::move(g));
++                continue;
++            }
++            GGML_ASSERT(g.host_bytes % g.layers.size() == 0);
++            GGML_ASSERT(g.layer_scalars.size() == g.layers.size());
++            auto slice = [&](size_t first, size_t last) {
++                group part = {};
++                part.id = g.id;
++                part.ref = g.ref;
++                part.scale_rows = g.scale_rows;
++                part.layers.assign(g.layers.begin() + first, g.layers.begin() + last);
++                part.layer_scalars.assign(g.layer_scalars.begin() + first, g.layer_scalars.begin() + last);
++                part.host_bytes = g.host_bytes/g.layers.size()*(last - first);
++                for (size_t n : part.layer_scalars) part.n_scalar += n;
++                return part;
++            };
++            const auto ranges = llama_moe_cache_split::partition(g.layers.size(), [&](size_t first, size_t last) {
++                const group part = slice(first, last);
++                const int32_t n = budget_slots(part);
++                return n >= n_expert_used && banks_fit(part, n);
++            });
++            LLAMA_LOG_INFO("%s: LocalAgent Vulkan MoE split: %zu layers -> %zu groups, bank limit %zu bytes\n",
++                    __func__, g.layers.size(), ranges.size(), bank_limit(g));
++            for (const auto & range : ranges) split_groups.push_back(slice(range.first, range.second));
++        }
++        groups = std::move(split_groups);
++
+         // within a device the budget is split by the size of the experts, so each group caches the same fraction of its experts
+         cpu_share_q = (uint32_t) std::lround(cpu_share*65536.0f);
+         if (const char * path = getenv("LLAMA_MOE_CACHE_TRACE"); path != nullptr && *path != '\0') {
+@@ -1176,12 +1252,14 @@
+         std::vector<size_t> n_tensors(devices.size(), 0);
+         size_t n_tensors_host = 0;
+         for (group & g : groups) {
+-            const device & d = devices[g.id];
+-            const int32_t n_expert  = g.ref[0]->ne[2];
+-            const size_t  budget    = (size_t) ((double) size*d.split/split_sum*g.host_bytes/d.host_bytes);
+-            const int32_t max_slots = g.layers.size()*n_expert;
+-            while (g.n_slots < max_slots && alloc_size(g, g.n_slots + 1) <= budget) {
+-                g.n_slots++;
++            const int32_t n_expert = g.ref[0]->ne[2];
++            const int32_t requested = budget_slots(g);
++            g.n_slots = llama_moe_cache_split::max_slots(requested, [&](int32_t slots) {
++                return banks_fit(g, slots);
++            });
++            if (g.n_slots != requested) {
++                LLAMA_LOG_WARN("%s: Vulkan MoE bank limit reduced slots from %d to %d for %zu layers\n",
++                        __func__, requested, g.n_slots, g.layers.size());
+             }
+             if (g.n_slots < n_expert_used) {
+                 LLAMA_LOG_WARN("%s: MoE cache budget is too small for %zu layers, they are not cached\n", __func__, g.layers.size());
+diff --git a/ggml/src/ggml-vulkan/ggml-vulkan.cpp b/ggml/src/ggml-vulkan/ggml-vulkan.cpp
+--- a/ggml/src/ggml-vulkan/ggml-vulkan.cpp
++++ b/ggml/src/ggml-vulkan/ggml-vulkan.cpp
+@@ -18763,8 +18763,29 @@
+     return devices[device];
+ }
+ 
++// LocalAgent: expose the actual single-tensor limit separately from the
++// preferred suballocation block size (which defaults to 1 GiB).
++static size_t ggml_backend_vk_moe_bank_limit(ggml_backend_dev_t dev) {
++    const auto * ctx = (const ggml_backend_vk_device_context *) dev->context;
++    const vk_device & device = ggml_vk_get_device(ctx->device);
++    uint64_t limit = std::min(device->max_memory_allocation_size, device->max_buffer_size);
++    if (!device->shader_64b_indexing) {
++        limit = std::min(limit, (uint64_t) device->properties.limits.maxStorageBufferRange);
++    }
++#if defined(_WIN32)
++    // Leave room for memory-requirement alignment on the observed AMD driver.
++    if (device->vendor_id == VK_VENDOR_ID_AMD) {
++        limit = std::min(limit, uint64_t(2147418112));
++    }
++#endif
++    return (size_t) std::min(limit, (uint64_t) SIZE_MAX);
++}
++
+ static void * ggml_backend_vk_reg_get_proc_address(ggml_backend_reg_t reg, const char * name) {
+     UNUSED(reg);
++    if (strcmp(name, "ggml_backend_vk_moe_bank_limit") == 0) {
++        return (void *) ggml_backend_vk_moe_bank_limit;
++    }
+ #if !defined(_WIN32)
+     if (strcmp(name, "ggml_backend_comm_init") == 0) {
+         return (void *) ggml_backend_vk_comm_init;
+diff --git a/src/llama-moe-cache-split.h b/src/llama-moe-cache-split.h
+new file mode 100644
+--- /dev/null
++++ b/src/llama-moe-cache-split.h
+@@ -0,0 +1,41 @@
++#pragma once
++#include <cstddef>
++#include <cstdint>
++#include <utility>
++#include <vector>
++namespace llama_moe_cache_split {
++// Equivalent to a padded allocation check, without multiplication overflow.
++inline bool bank_fits(std::size_t row_bytes, std::size_t slots, std::size_t alignment, std::size_t limit) {
++    if (alignment == 0) return false;
++    if (row_bytes == 0) return true;
++    const std::size_t aligned_limit = limit - limit % alignment;
++    return slots <= aligned_limit / row_bytes;
++}
++
++template<class Fits>
++int32_t max_slots(int32_t maximum, Fits fits) {
++    int32_t lo = 0, hi = maximum;
++    while (lo < hi) {
++        const int32_t mid = lo + (hi - lo)/2 + 1;
++        if (fits(mid)) lo = mid;
++        else hi = mid - 1;
++    }
++    return lo;
++}
++template<class Fits>
++std::vector<std::pair<std::size_t, std::size_t>> partition(std::size_t count, Fits fits) {
++    for (std::size_t n = 1; n <= count; ++n) {
++        std::vector<std::pair<std::size_t, std::size_t>> ranges;
++        std::size_t first = 0;
++        bool ok = true;
++        for (std::size_t i = 0; i < n; ++i) {
++            const std::size_t last = first + count/n + (i < count%n ? 1 : 0);
++            ranges.emplace_back(first, last);
++            if (!fits(first, last)) ok = false;
++            first = last;
++        }
++        if (ok || n == count) return ranges;
++    }
++    return {};
++}
++}
+diff --git a/tests/test-localagent-moe-split.cpp b/tests/test-localagent-moe-split.cpp
+new file mode 100644
+--- /dev/null
++++ b/tests/test-localagent-moe-split.cpp
+@@ -0,0 +1,59 @@
++#include "llama-moe-cache-split.h"
++#include <cassert>
++#include <cstdint>
++#include <cstdio>
++#include <limits>
++
++using namespace llama_moe_cache_split;
++
++static void check_ranges(std::size_t count, const std::vector<std::pair<std::size_t, std::size_t>> & ranges) {
++    std::size_t cursor = 0;
++    for (const auto & r : ranges) {
++        assert(r.first == cursor && r.second > r.first && r.second <= count);
++        cursor = r.second;
++    }
++    assert(cursor == count);
++}
++
++int main() {
++    constexpr std::size_t limit = 2147418112ull;
++    constexpr std::size_t alignment = 256;
++    assert(bank_fits(1, limit, alignment, limit));
++    assert(!bank_fits(1, limit + 1, alignment, limit));
++    assert(!bank_fits(1, 2193408000ull, alignment, limit));
++    assert(!bank_fits(1, 2506506240ull, alignment, limit));
++    assert(bank_fits(1, 1880000000ull, alignment, limit));
++    assert(!bank_fits(std::numeric_limits<std::size_t>::max(), 2, alignment, limit));
++    assert(!bank_fits(1, 1, 0, limit));
++    assert(max_slots(100, [](int32_t n) { return n <= 63; }) == 63);
++    assert(max_slots(100, [](int32_t) { return false; }) == 0);
++    assert(max_slots(100, [](int32_t) { return true; }) == 100);
++    assert(max_slots(0, [](int32_t) { return true; }) == 0);
++    // Reproduce observed failed bank sizes, split 40 equal-layout layers.
++    // This is a planner simulation, not a model or Vulkan runtime test.
++    for (auto bytes : {1880000000ull, 2193408000ull, 2506506240ull, 3133000000ull}) {
++        auto fits = [&](std::size_t first, std::size_t last) {
++            return bank_fits(1, (bytes*(last-first)+39)/40, alignment, limit);
++        };
++        auto ranges = partition(40, fits);
++        check_ranges(40, ranges);
++        assert(ranges.size() == (bytes <= limit ? 1 : 2));
++        for (auto r : ranges) assert(fits(r.first, r.second));
++    }
++    // Uneven groups, singleton fallback, empty group.
++    auto odd = partition(41, [](std::size_t a, std::size_t b) { return b-a <= 14; });
++    check_ranges(41, odd); assert(odd.size() == 3);
++    auto single = partition(3, [](std::size_t, std::size_t) { return false; });
++    check_ranges(3, single); assert(single.size() == 3);
++    assert(partition(0, [](std::size_t, std::size_t) { return true; }).empty());
++    // Budget search accounts for per-group padding, spare and zero slots.
++    constexpr std::size_t row = 640000, zero = 8, budget = 8192ull*1024*1024;
++    auto slots = max_slots(100000, [&](int32_t n) {
++        return bank_fits(row, (std::size_t)n+zero+1, alignment, limit) &&
++               3*row*((std::size_t)n+zero+1) <= budget;
++    });
++    assert(slots > 8);
++    assert(bank_fits(row, (std::size_t)slots+zero+1, alignment, limit));
++    assert(!bank_fits(row, (std::size_t)slots+zero+2, alignment, limit));
++    std::puts("LocalAgent MoE bank partition: all planner assertions passed");
++}

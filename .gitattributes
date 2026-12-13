@@ -1,0 +1,4 @@
+*.zip binary
+*.patch text eol=lf
+*.ps1 text eol=lf
+vendor-sources.part* binary

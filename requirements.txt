@@ -1,0 +1,26 @@
+playwright
+pypdf
+python-docx
+openpyxl
+tkinterdnd2
+certifi
+truststore
+pyinstaller
+
+psutil
+
+uv
+
+sounddevice
+
+Pillow
+pywebview>=5,<7
+
+PyAutoGUI>=0.9.54,<1; sys_platform == "win32"
+
+pywinauto>=0.6.8,<0.7; sys_platform == "win32"
+
+./vendor/ddgs-main
+./vendor/httpx-master
+./vendor/trafilatura-master
+PyYAML>=6,<7

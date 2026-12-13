@@ -1,0 +1,397 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Local Agent Pro</title>
+<style>
+body{overflow:auto} .app{max-width:1600px!important} .chat{min-height:75vh!important} .log{max-height:70vh} .controls{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 0} .controls button,.controls select{background:#1b2641;border:1px solid #2f3e63;border-radius:8px;padding:8px;color:#e8ecf5} .controls label{font-size:13px;color:#aab8cf} .msg{max-width:92%!important}
+:root{
+  --bg:#0d1220; --bg2:#121a2d; --panel:#161f35; --panel2:#1b2641; --line:#26335480; --line2:#2f3e63;
+  --text:#e8ecf5; --muted:#8c98b5; --teal:#38d6c4; --amber:#f4b94f; --violet:#a193ff; --blue:#5aa8ff; --green:#4ade80; --red:#ff6b6b;
+  --sans:"Manrope","Segoe UI",system-ui,-apple-system,Roboto,sans-serif;
+  --mono:"JetBrains Mono",ui-monospace,Consolas,monospace;
+  color-scheme:dark;
+}
+*{box-sizing:border-box;margin:0}
+html,body{height:100%}
+body{font-family:var(--sans);color:var(--text);background:
+  radial-gradient(900px 500px at 85% -10%,#1d2c5a55,transparent 60%),
+  radial-gradient(700px 400px at -10% 110%,#12405055,transparent 60%),var(--bg);
+  display:flex;justify-content:center;padding:20px}
+.app{width:100%;max-width:1120px;display:flex;flex-direction:column;gap:14px;min-height:calc(100vh - 40px)}
+button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
+:focus-visible{outline:2px solid var(--teal);outline-offset:2px}
+
+/* header */
+.top{display:flex;align-items:center;gap:14px}
+.logo{width:38px;height:38px;border-radius:11px;display:grid;place-items:center;background:linear-gradient(140deg,var(--teal),#2b7fff);color:#06121f}
+.top h1{font-size:17px;font-weight:800;letter-spacing:.2px}
+.top small{display:block;color:var(--muted);font-size:12px;margin-top:2px}
+.sp{flex:1}
+.status{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--muted);background:var(--panel);border:1px solid var(--line2);padding:7px 12px;border-radius:999px}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--green);box-shadow:0 0 0 4px #4ade8022}
+.icon-btn{width:38px;height:38px;border-radius:10px;display:grid;place-items:center;color:var(--muted);border:1px solid var(--line2);background:var(--panel)}
+.icon-btn:hover{color:var(--text)}
+
+/* tabs */
+.tabs{display:flex;gap:6px;overflow-x:auto;padding-bottom:2px;scrollbar-width:none}
+.tab{padding:9px 16px;border-radius:10px;color:var(--muted);font-size:14px;font-weight:600;white-space:nowrap;border:1px solid transparent}
+.tab:hover{color:var(--text);background:var(--panel)}
+.tab[aria-selected=true]{color:var(--teal);background:#38d6c41a;border-color:#38d6c440}
+
+/* layout */
+.view{display:none;flex:1;min-height:0}
+.view.on{display:grid;grid-template-columns:minmax(300px,380px) 1fr;gap:14px}
+.col{display:flex;flex-direction:column;gap:14px;min-width:0}
+.card{background:var(--panel);border:1px solid var(--line2);border-radius:16px;padding:16px}
+.card h2{font-size:13px;font-weight:700;color:var(--muted);margin-bottom:12px}
+
+/* metrics */
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.m{background:var(--panel);border:1px solid var(--line2);border-radius:14px;padding:12px 13px;min-width:0}
+.m span{font-size:12px;color:var(--muted)}
+.m b{display:block;font-family:var(--mono);font-size:24px;font-weight:600;margin:4px 0 1px;letter-spacing:-.5px}
+.m i{font-style:normal;font-size:12px;color:var(--muted)}
+.c-teal{color:var(--teal)}.c-amber{color:var(--amber)}.c-green{color:var(--green)}.c-violet{color:var(--violet)}.c-blue{color:var(--blue)}.c-red{color:var(--red)}
+.spark{width:100%;height:46px;display:block;margin-top:6px}
+
+/* bars */
+.bar-row{display:grid;grid-template-columns:90px 1fr 92px;gap:10px;align-items:center;font-size:13px;margin-top:11px}
+.bar-row:first-of-type{margin-top:0}
+.bar-row em{font-style:normal;font-family:var(--mono);font-size:12px;text-align:right;color:var(--text)}
+.track{height:8px;border-radius:99px;background:#0d1426;overflow:hidden}
+.fill{height:100%;border-radius:99px;transition:width .6s ease}
+
+/* model load */
+.load-head{display:flex;justify-content:space-between;align-items:baseline}
+.load-head b{font-size:15px}
+.load-head .pct{font-family:var(--mono);color:var(--green);font-weight:600}
+.load .track{height:10px;margin:12px 0}
+.load .fill{background:linear-gradient(90deg,#22c55e,var(--teal));position:relative}
+.load .fill::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,transparent,#ffffff40,transparent);animation:sh 2s infinite;transform:translateX(-100%)}
+@keyframes sh{to{transform:translateX(100%)}}
+.load-meta{display:flex;justify-content:space-between;font-size:12px;color:var(--muted)}
+.load-meta b{display:block;color:var(--text);font-family:var(--mono);font-size:15px;margin-top:3px;font-weight:600}
+
+/* chat */
+.chat{display:flex;flex-direction:column;min-height:560px;padding:0;overflow:hidden}
+.chat-head{display:flex;align-items:center;gap:10px;padding:14px 16px;border-bottom:1px solid var(--line2)}
+.chat-head b{font-size:15px}
+.chip{font-size:11px;font-family:var(--mono);color:var(--teal);background:#38d6c41a;border:1px solid #38d6c440;border-radius:6px;padding:2px 7px}
+.log{flex:1;overflow-y:auto;padding:18px 16px;display:flex;flex-direction:column;gap:14px}
+.msg{max-width:78%;padding:11px 14px;border-radius:14px;line-height:1.55;font-size:14.5px;white-space:pre-wrap}
+.msg.bot{background:var(--panel2);border:1px solid var(--line2);border-top-left-radius:4px;align-self:flex-start}
+.msg.me{background:linear-gradient(140deg,#17877f,#1a5fb4);align-self:flex-end;border-top-right-radius:4px}
+.caret::after{content:"";display:inline-block;width:7px;height:15px;background:var(--teal);margin-left:3px;vertical-align:-2px;animation:bl 1s steps(2) infinite}
+@keyframes bl{to{opacity:0}}
+.sugg{display:flex;flex-wrap:wrap;gap:8px;padding:0 16px 12px}
+.sugg button{font-size:13px;color:var(--muted);border:1px solid var(--line2);border-radius:99px;padding:6px 12px;background:var(--bg2)}
+.sugg button:hover{color:var(--text);border-color:var(--teal)}
+.composer{padding:12px 16px 16px;border-top:1px solid var(--line2);background:#0f1628}
+.composer textarea{width:100%;resize:none;height:56px;border-radius:12px;border:1px solid var(--line2);background:var(--bg2);color:var(--text);font:inherit;font-size:14.5px;padding:12px 14px}
+.composer textarea::placeholder{color:#6b7794}
+.comp-bar{display:flex;align-items:center;gap:6px;margin-top:10px}
+.tool{width:34px;height:34px;border-radius:9px;display:grid;place-items:center;color:var(--muted)}
+.tool:hover{background:var(--panel2);color:var(--text)}
+.send{padding:10px 22px;border-radius:11px;font-weight:700;background:linear-gradient(140deg,var(--teal),#1ea7b8);color:#052229}
+.send:hover{filter:brightness(1.08)}
+.send:disabled{opacity:.5;cursor:default}
+.hint{font-size:11.5px;color:#6b7794;margin-left:8px}
+
+/* other tabs */
+.model-name{flex:1;text-align:left}.model-state{font-size:12px;border:1px solid currentColor;border-radius:8px;padding:4px 8px;white-space:nowrap}.model-state[data-state="installed"],.model-state[data-state="builtin"]{color:#4ade80}.model-state[data-state="missing"]{color:#f87171}.model-state[data-state="partial"],.model-state[data-state="mismatch"],.model-state[data-state="cached"]{color:#fbbf24}.model-state[data-active="true"]{color:#38d6c4}.list{display:flex;flex-direction:column;gap:10px}
+.row{display:flex;align-items:center;gap:12px;padding:12px 14px;background:var(--bg2);border:1px solid var(--line2);border-radius:12px}
+.row b{font-size:14px}.row small{display:block;color:var(--muted);font-size:12px;margin-top:2px}
+.row .sp{flex:1}
+.tag{font-size:11px;padding:3px 8px;border-radius:6px;font-family:var(--mono)}
+.tag.ok{background:#4ade8018;color:var(--green)}.tag.idle{background:#8c98b522;color:var(--muted)}
+.full{grid-column:1/-1}
+.log-mono{font-family:var(--mono);font-size:12.5px;line-height:1.7;color:#b6c0da;background:#0b1120;border-radius:12px;padding:14px;max-height:340px;overflow:auto}
+.log-mono .w{color:var(--amber)}.log-mono .o{color:var(--green)}
+
+@media(max-width:860px){
+  body{padding:12px}
+  .view.on{grid-template-columns:1fr}
+  .chat{min-height:480px}
+  .msg{max-width:92%}
+  .status span.t{display:none}
+}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+.app{max-width:1600px;min-height:calc(100vh - 40px)}
+.view.on{grid-template-columns:minmax(320px,390px) minmax(0,1fr)}
+.chat{height:calc(100vh - 140px);min-height:680px;position:sticky;top:14px}
+.log{min-height:240px}.msg{font-size:16px;max-width:90%}.composer textarea{height:88px;font-size:16px}
+.controls,.actionbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 0}
+.controls button,.actionbar button,.control-btn,.controls select,.controls label{display:inline-flex;align-items:center;gap:8px;padding:9px 12px;border:1px solid var(--line2);border-radius:10px;background:var(--panel2);color:var(--text);font-size:13px;font-weight:600;min-height:38px}
+.controls button:hover,.actionbar button:hover,.control-btn:hover{border-color:var(--teal);background:#23435b;color:var(--teal)}
+.controls select{max-width:100%;min-width:0}.controls input{accent-color:var(--teal)}
+.controls label:has(input:checked){border-color:#38d6c470;color:var(--teal);background:#38d6c413}
+.comp-bar{flex-wrap:wrap}.comp-bar .tool{display:inline-flex;width:auto;height:38px;padding:0 10px;gap:7px;border:1px solid var(--line2);background:var(--panel2);font-size:13px;font-weight:600}
+.tool svg,.controls svg,.actionbar svg,.tab svg{width:17px;height:17px;flex-shrink:0}.tool:hover{border-color:var(--teal)}.tool:disabled,.controls button:disabled,.actionbar button:disabled{opacity:.42;cursor:not-allowed}
+.tab{display:inline-flex;align-items:center;gap:7px}.tab svg{color:inherit}.actionbar{padding:0 16px}.control-btn.danger,#stopBtn{color:#ff9090;border-color:#ff6b6b55}.comp-bar .hint{width:100%;margin:0;order:10}.m b{font-size:22px;overflow-wrap:anywhere}.metric-value{font-size:17px!important}.bar-row{grid-template-columns:90px 1fr 112px}.log-mono{white-space:pre-wrap;overflow-wrap:anywhere}.section-note{color:var(--muted);font-size:13px;line-height:1.55}.active-choice{border-color:var(--teal)!important;color:var(--teal)!important}.status{max-width:45%;overflow:hidden}.status .t{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.msg.sys{align-self:center;max-width:100%;font-size:12px;color:var(--muted);background:#111b2b;border:1px solid var(--line)}
+@media(max-width:860px){.view.on{grid-template-columns:1fr}.chat{position:static;height:80vh;min-height:550px}.status{max-width:40%}.status span.t{display:inline}.msg{max-width:95%}}
+
+.app{max-width:1800px;gap:12px}.view.on{grid-template-columns:minmax(290px,340px) minmax(0,1fr)}
+.chat{height:calc(100vh - 126px);min-height:600px}.log{flex:1;min-height:300px;padding:24px}.msg{font-size:16px;max-width:88%;padding:14px 18px}.composer textarea{height:105px}.col{gap:10px}.col .card{padding:12px}.m{padding:10px}.m b{font-size:clamp(16px,1.6vw,24px)}.status .dot{background:var(--amber)}.status.ready .dot{background:var(--green)}.chat-head #clearBtn{display:flex;width:auto;padding:8px;gap:7px;border:1px solid var(--line2);font-size:12px}.chat-head #clearBtn svg{flex-shrink:0}.row:disabled{opacity:.5;cursor:not-allowed}.row:hover:not(:disabled){border-color:var(--teal)}.card h2{color:#c4cfe4}.section-note{margin:8px 0}.controls select{background:#121a2d}.actionbar{gap:6px;margin:3px 0}.actionbar button{font-size:12px;padding:7px 10px}.bar-row{grid-template-columns:82px 1fr 112px}.log-mono{max-height:65vh}
+@media(max-width:860px){.view.on{grid-template-columns:1fr}.chat{height:85vh;min-height:560px}.log{padding:14px}.msg{max-width:95%}}
+/* Responsive layout: metric values never split into syllables. */
+.app{max-width:1600px}.view.on{grid-template-columns:minmax(330px,390px) minmax(0,1fr)}
+.grid3{grid-template-columns:repeat(auto-fit,minmax(98px,1fr))}.m b,.m span,.m i,.bar-row em,.load-meta b{overflow-wrap:normal;word-break:normal;white-space:nowrap}.m b{overflow:hidden;text-overflow:ellipsis;font-size:clamp(16px,1.4vw,23px)}.metric-value{font-size:clamp(14px,1.2vw,17px)!important}.bar-row{grid-template-columns:minmax(80px,auto) minmax(20px,1fr) minmax(100px,auto)}.load-meta{flex-wrap:wrap;gap:12px}.load-head{gap:10px}.load-head .pct{white-space:nowrap}.chat-head{flex-wrap:wrap}.chat{min-width:0}.comp-bar{flex-wrap:wrap}.row{min-width:0;overflow-wrap:normal;word-break:normal}.row b,.row small{overflow-wrap:break-word} .msg{overflow-wrap:break-word}
+@media(max-width:980px){.view.on{grid-template-columns:minmax(0,1fr)}.chat{order:-1;height:75vh;min-height:440px}.col{order:1}.grid3{grid-template-columns:repeat(auto-fit,minmax(108px,1fr))}}
+@media(max-width:420px){.grid3{grid-template-columns:repeat(2,minmax(0,1fr))}.bar-row{grid-template-columns:1fr auto}.bar-row .track{grid-row:2;grid-column:1/-1}.top h1{font-size:15px}.status{max-width:35%}}
+
+/* Quick actions and resize: keep Russian labels as complete words. */
+.sugg{padding:8px 16px 10px;gap:8px}.sugg button{display:inline-flex;align-items:center;gap:7px;min-height:36px;padding:8px 12px;border-radius:10px;font-weight:600;white-space:nowrap;max-width:100%;color:var(--text);background:var(--panel2)}.sugg button svg{width:17px;height:17px;flex-shrink:0;color:var(--teal)}.sugg button:disabled{opacity:.42;cursor:not-allowed}.sugg button:hover:not(:disabled){background:#23435b;color:var(--teal)}
+.m b,.m i,.m span,.load-meta b,.bar-row em,.load-head .pct{word-break:normal;overflow-wrap:normal;hyphens:none;white-space:nowrap}.m span,.m i{display:block;overflow:hidden;text-overflow:ellipsis}.status .t{hyphens:none}.load-head b,#sensorInfo,.section-note{word-break:normal;overflow-wrap:break-word;hyphens:none}.log{min-height:120px}.chat{min-height:640px}.comp-bar{row-gap:8px}.composer textarea{min-height:90px;max-height:22vh}
+@media(max-width:980px){.chat{height:auto;min-height:640px}.log{min-height:280px}.sugg{flex-wrap:wrap}}
+@media(max-width:420px){.sugg button{white-space:normal;text-align:left}.composer textarea{max-height:none}.chat{min-height:680px}.m{min-width:0}}
+.m b.is-unavailable,.bar-row em.is-unavailable,.load-meta b.is-unavailable,.load-head .pct.is-unavailable{font-family:var(--sans);font-weight:600;font-size:12px!important;color:var(--muted);white-space:nowrap;word-break:normal;overflow-wrap:normal;hyphens:none;letter-spacing:0}
+
+/* Live resource history */
+.live-history{display:flex;flex-direction:column;gap:8px;flex:0 0 auto;min-width:0}.live-history h2{margin-bottom:0}.live-chart{min-width:0;background:var(--bg2);border:1px solid var(--line2);border-radius:11px;padding:10px}.live-head{display:flex;justify-content:space-between;align-items:center;gap:6px;font-size:12px;color:var(--muted)}.live-head b{font:600 13px var(--mono);white-space:nowrap;color:var(--text)}.live-chart svg{display:block;width:100%;height:28px;margin:4px 0 2px;overflow:hidden}.live-axis{display:flex;justify-content:space-between;font-size:10px;color:var(--muted)}.live-empty{font-size:11px;color:var(--muted)}.live-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.live-history .track{margin-top:8px}.live-history .fill{transition:width .25s ease}@media(max-width:420px){.live-grid{grid-template-columns:1fr}}
+
+.app{max-width:none}.view.on{grid-template-columns:minmax(320px,390px) minmax(0,1fr)}
+@media(min-width:981px){body{padding:10px 16px}.chat{height:calc(100vh - 106px);min-height:450px}.col{max-height:calc(100vh - 106px);overflow-y:auto;scrollbar-width:thin}.log{min-height:80px}.composer textarea{height:80px;min-height:60px}}
+@media(max-width:980px){.view.on{grid-template-columns:minmax(0,1fr)}}
+.agent-form{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:14px}.agent-form label{display:flex;flex-direction:column;gap:6px;color:var(--muted);font-size:13px}.agent-form input,.agent-form select,.agent-form textarea{font:inherit;color:var(--text);background:var(--bg2);border:1px solid var(--line2);border-radius:10px;padding:10px;width:100%;min-width:0}.agent-form .wide{grid-column:1/-1}.agent-form textarea{min-height:120px}.agent-form .flag{flex-direction:row;align-items:center}.agent-form .flag input{width:auto}.agent-form .flag span{flex:1}.flag-state{margin-left:auto;font-size:11px;color:var(--muted)}.flag-state.on{color:#4ade80}.agent-form .flag:has(input:checked){color:var(--text)}.agent-entry{background:var(--bg2);border:1px solid var(--line2);border-radius:14px;padding:16px;margin-top:12px}.agent-entry h3{margin:0 0 8px;color:var(--teal)}.agent-result{white-space:pre-wrap;overflow-wrap:anywhere;max-height:450px;overflow:auto;background:var(--bg);padding:12px;border-radius:10px;margin-top:10px}.msg.bot{white-space:normal;overflow-wrap:anywhere}.msg.bot h2,.msg.bot h3{color:var(--text);margin:12px 0 7px}.msg.bot p{margin:5px 0}.msg.bot pre{white-space:pre-wrap;background:var(--bg);padding:10px;border-radius:8px}.msg.bot table{border-collapse:collapse;display:block;overflow-x:auto;margin:8px 0}.msg.bot th,.msg.bot td{border:1px solid var(--line2);padding:7px;text-align:left}.msg.bot th{background:var(--bg2)}
+
+.agent-only .tabs,.agent-only #settingsBtn,.agent-only .agent-form,.agent-only #agentFormButtons{display:none}.agent-only .app{max-width:1200px}.agent-only #v-myagents{display:block}.agent-only #v-myagents>.card{min-height:calc(100vh - 100px)}#agentFollow{margin-top:16px}#agentFollow textarea{display:block;width:100%;min-height:90px;padding:12px;background:var(--bg);color:var(--text);border:1px solid var(--line2);border-radius:10px;font:inherit;resize:vertical}.agent-result .msg{max-width:100%;margin-bottom:10px}.agent-entry p{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.55}.agent-form input:disabled,.agent-form select:disabled{opacity:.5}.agent-only .agent-result{max-height:55vh}.agent-only .section-note{font-size:13px}
+.load-meta[hidden]{display:none}
+.agent-layout{display:grid;grid-template-columns:minmax(320px,420px) minmax(0,1fr);gap:18px;align-items:start}.agent-editor,.agent-workspace{min-width:0}.agent-editor{padding:16px;background:var(--bg2);border:1px solid var(--line2);border-radius:14px}.agent-form{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.agent-form label:nth-child(-n+2),.agent-form .flag{grid-column:1/-1}.agent-entry{margin-top:0;margin-bottom:12px}.agent-only .agent-layout{display:block}.agent-only .agent-editor{display:none}.agent-workspace .agent-entry .msg{max-width:100%}#agentSave{background:#177b76;color:#fff;border-color:#299e97}.agent-workspace #agentNotice:empty{display:none}@media(max-width:980px){.agent-layout{grid-template-columns:minmax(0,1fr)}}
+@media(min-width:981px){
+#v-chat>.col>*{flex-shrink:0}
+#v-chat>.col>:not(.live-history){zoom:var(--tile-scale,1)}
+}
+@media(min-width:981px) and (max-height:900px){
+#v-chat>.col{gap:6px}
+#v-chat>.col>.card:not(.live-history){padding:8px 10px}
+#v-chat .m{padding:5px 8px}
+#v-chat .spark{height:28px}
+}
+</style>
+<script>window.MathJax={loader:{load:[]},tex:{packages:['base','ams','newcommand','noundefined'],inlineMath:[['\\(','\\)']],displayMath:[['$$','$$'],['\\[','\\]']]},svg:{fontCache:'none'},startup:{typeset:false},options:{skipHtmlTags:['script','noscript','style','textarea','pre','code']}};</script><script defer src="mathjax.js"></script></head>
+<body>
+<div class="app">
+
+  <header class="top">
+    <div class="logo" aria-hidden="true">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="8" width="16" height="11" rx="3"/><path d="M12 4v4M9 13h.01M15 13h.01M9 16.5h6"/></svg>
+    </div>
+    <div><h1>Local Agent Pro</h1><small>Локальный ИИ · PRO-WebUI-2026.12.13-r10-hybrid-alpha4-moe-fix10-rc2</small></div>
+    <div class="sp"></div>
+    <div class="status"><span class="dot"></span><span class="t" id="stText">Подключение…</span></div>
+    <button class="icon-btn" aria-label="Настройки" title="Настройки" id="settingsBtn">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>
+    </button>
+  </header>
+
+  <nav class="tabs" role="tablist" id="tabs">
+    <button class="tab" role="tab" aria-selected="true" data-v="chat">Чат</button>
+    <button class="tab" role="tab" aria-selected="false" data-v="myagents">Мои агенты</button>
+    <button class="tab" role="tab" aria-selected="false" data-v="agents">Внешние ИИ</button>
+    <button class="tab" role="tab" aria-selected="false" data-v="models">Модели</button>
+    <button class="tab" role="tab" aria-selected="false" data-v="music">Музыка</button>
+    <button class="tab" role="tab" aria-selected="false" data-v="memory">Память</button>
+    <button class="tab" role="tab" aria-selected="false" data-v="diag">Диагностика</button>
+    <button class="tab" role="tab" aria-selected="false" data-v="settings">Настройки</button>
+  </nav>
+
+  <!-- CHAT -->
+  <main class="view on" id="v-chat">
+    <section class="col">
+      <div class="grid3">
+        <div class="m"><span>Генерация</span><b class="c-teal" id="mGen">—</b><i>ток/с</i></div>
+        <div class="m"><span>Промпт</span><b class="c-blue" id="mPrompt">—</b><i>ток/с</i></div>
+        <div class="m"><span>Время</span><b class="c-amber" id="mTime">—</b><i>выполнение</i></div>
+      </div>
+
+      <div class="card">
+        <h2>Скорость генерации</h2>
+        <svg class="spark" id="spark" viewBox="0 0 300 46" preserveAspectRatio="none" aria-hidden="true"></svg>
+      </div>
+
+      <div class="card">
+        <h2>Ресурсы · GPU</h2>
+        <div class="bar-row"><span>Температура</span><div class="track"><div class="fill" id="fT" style="width:0%;background:var(--green)"></div></div><em id="vT">—</em></div>
+        <div class="bar-row"><span>Видеопамять</span><div class="track"><div class="fill" id="fV" style="width:0%;background:var(--violet)"></div></div><em id="vV">—</em></div>
+        <div class="bar-row"><span>ОЗУ</span><div class="track"><div class="fill" id="fR" style="width:0%;background:var(--blue)"></div></div><em id="vR">—</em></div>
+      </div>
+
+      <div class="grid3"><div class="m"><span>CPU</span><b class="c-blue metric-value" id="mCPU">—</b><i>нагрузка</i></div><div class="m"><span>GPU</span><b class="c-green metric-value" id="mGPU">—</b><i>нагрузка</i></div><div class="m"><span>CPU ГГц</span><b class="c-green metric-value" id="mCPUT">—</b></div></div><div class="card"><h2>Система и датчики</h2><div id="extraMetrics" style="white-space:pre-wrap;font-size:13px;line-height:1.6"></div><small id="sensorInfo"></small><div class="controls"><button data-action="retry_sensors"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 7a8 8 0 1 0 1 8M20 3v5h-5"/></svg>Обновить датчики</button></div></div><div class="card load">
+        <div class="load-head"><b id="loadStage">Загрузка модели</b><span class="pct" id="lPct">—</span></div>
+        <div class="track"><div class="fill" id="lFill" style="width:0%"></div></div>
+        <small id="loadBytes"></small><div class="load-meta">
+          <div>Скорость<b id="lSpeed">—</b></div>
+          <div style="text-align:right">Осталось<b id="lEta">—</b></div>
+        </div>
+      </div>
+<div class="card live-history"><h2>Мониторинг · 60 секунд</h2><div class="live-grid"><div class="live-chart"><div class="live-head"><span>CPU</span><b id="live-cpu-value">—</b></div><svg id="live-cpu-plot" viewBox="0 0 160 60" preserveAspectRatio="none" role="img" aria-label="График CPU за 60 секунд"><path d="M0 1H160 M0 30H160 M0 59H160" stroke="#34415b" stroke-dasharray="3 4" fill="none"/><path id="live-cpu-line" stroke="#5aa8ff" stroke-width="2" vector-effect="non-scaling-stroke" fill="none"/></svg><div class="live-axis"><span>−60 с</span><span>0 с</span></div><div class="track"><div class="fill" id="live-cpu-bar" style="width:0%;background:#5aa8ff"></div></div></div><div class="live-chart"><div class="live-head"><span>GPU</span><b id="live-gpu-value">—</b></div><svg id="live-gpu-plot" viewBox="0 0 160 60" preserveAspectRatio="none" role="img" aria-label="График GPU за 60 секунд"><path d="M0 1H160 M0 30H160 M0 59H160" stroke="#34415b" stroke-dasharray="3 4" fill="none"/><path id="live-gpu-line" stroke="#4ade80" stroke-width="2" vector-effect="non-scaling-stroke" fill="none"/></svg><div class="live-axis"><span>−60 с</span><span>0 с</span></div><div class="track"><div class="fill" id="live-gpu-bar" style="width:0%;background:#4ade80"></div></div></div><div class="live-chart"><div class="live-head"><span>ОЗУ</span><b id="live-ram-value">—</b></div><svg id="live-ram-plot" viewBox="0 0 160 60" preserveAspectRatio="none" role="img" aria-label="График ОЗУ за 60 секунд"><path d="M0 1H160 M0 30H160 M0 59H160" stroke="#34415b" stroke-dasharray="3 4" fill="none"/><path id="live-ram-line" stroke="#a193ff" stroke-width="2" vector-effect="non-scaling-stroke" fill="none"/></svg><div class="live-axis"><span>−60 с</span><span>0 с</span></div><div class="track"><div class="fill" id="live-ram-bar" style="width:0%;background:#a193ff"></div></div></div><div class="live-chart"><div class="live-head"><span>VRAM</span><b id="live-vram-value">—</b></div><svg id="live-vram-plot" viewBox="0 0 160 60" preserveAspectRatio="none" role="img" aria-label="График VRAM за 60 секунд"><path d="M0 1H160 M0 30H160 M0 59H160" stroke="#34415b" stroke-dasharray="3 4" fill="none"/><path id="live-vram-line" stroke="#38d6c4" stroke-width="2" vector-effect="non-scaling-stroke" fill="none"/></svg><div class="live-axis"><span>−60 с</span><span>0 с</span></div><div class="track"><div class="fill" id="live-vram-bar" style="width:0%;background:#38d6c4"></div></div></div></div><div class="live-empty" id="live-note">Ожидание реальных показаний</div></div>
+    </section>
+
+    <section class="card chat">
+<div class="controls" style="padding:8px 14px"><select id="modelSelect" aria-label="Модель"></select><select id="modeSelect"><option>Обычный режим</option><option>Быстрый ответ</option><option>Глубокий анализ</option><option>Проверка источников</option></select><label title="Разрешить задачу управления рабочим столом"><input id="desktopCheck" type="checkbox"> Управление Windows</label><label><input id="webCheck" type="checkbox"> Интернет</label><label><input id="verifyCheck" type="checkbox" title="Внешним ИИ отправляется только текущий вопрос, без черновика и истории"> Независимые ответы ИИ</label><details id="searchPanel" style="min-width:170px"><summary id="searchSummary" style="cursor:pointer;color:var(--teal)">Поисковики ▾</summary><div style="padding:8px;display:grid;gap:6px"><select id="searchSelect"><option value="auto">Авто — все поисковики</option><option value="manual">Ручной выбор</option><option value="google">Google.de (старый режим)</option><option value="bing">Bing (старый режим)</option><option value="duckduckgo">DuckDuckGo (старый режим)</option></select><div id="searchChecks" style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px"><label style="white-space:nowrap"><input type="checkbox" value="google" checked> Google.de</label><label style="white-space:nowrap"><input type="checkbox" value="bing" checked> Bing</label><label style="white-space:nowrap"><input type="checkbox" value="duckduckgo" checked> DuckDuckGo</label><label style="white-space:nowrap"><input type="checkbox" value="brave" checked> Brave</label><label style="white-space:nowrap"><input type="checkbox" value="mojeek" checked> Mojeek</label><label style="white-space:nowrap"><input type="checkbox" value="startpage" checked> Startpage</label></div><button class="send" id="searchApply" type="button">Применить поиск</button><small id="searchEffective">Авто использует все доступные; изменение галочки включает ручной режим.</small></div></details></div>
+      <div class="chat-head">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--teal)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="8" width="16" height="11" rx="3"/><path d="M12 4v4M9 13h.01M15 13h.01"/></svg>
+        <b id="activeModel">Модель не запущена</b><small id="activeRoute" style="max-width:100%;color:var(--muted);white-space:normal;overflow-wrap:anywhere;flex:1;min-width:0" title=""></small>
+        <div class="sp"></div>
+        <button class="tool" id="clearBtn"  aria-label="Новый диалог" title="Новый диалог">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14"/></svg><span>Новый диалог</span>
+        </button>
+      </div>
+      <div class="actionbar"><button data-action="save"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 3h13l4 4v14H3V3h1m3 0v7h10V3M7 21v-7h10v7"/></svg>Сохранить чат</button><button data-action="login"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 17l5-5-5-5m5 5H3m12-8h6v16h-6"/></svg>Войти во внешние ИИ</button><button data-action="audio"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18V5l12-2v13M9 18a3 2 0 1 1-3-2c2 0 3 1 3 2m12-2a3 2 0 1 1-3-2c2 0 3 1 3 2"/></svg>Аудио → текст</button></div><details id="jobMonitor" open hidden style="margin:4px 14px;padding:8px 10px;background:var(--panel2);border:1px solid var(--line2);border-radius:8px"><summary style="cursor:pointer;color:var(--teal);font-size:13px" id="jobMonitorTitle">Журнал выполнения</summary><div id="jobMonitorEvents" class="log-mono" style="max-height:105px;overflow:auto;white-space:pre-wrap"></div></details><div class="log" id="log" aria-live="polite">
+        <div class="msg bot">Чем могу помочь?</div>
+      </div>
+      <div class="sugg" id="sugg" aria-label="Быстрые действия">
+        <button type="button" data-prompt="Переведи на немецкий: " title="Подготовить перевод — текст можно дописать перед отправкой"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5h12M9 3v2M5 8c1 4 4 7 8 9M12 5c0 6-4 10-9 12M14 21l4-9 4 9m-6-4h4"/></svg>Перевод на немецкий</button>
+        <button type="button" data-prompt="Найди в интернете: " data-quick-web="true" title="Включить поиск и подготовить запрос"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m16 16 5 5"/></svg>Поиск в интернете</button>
+        <button type="button" data-prompt="Проанализируй приложенный документ. " data-quick-file="true" title="Выбрать документ и подготовить запрос"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H5v18h14V8l-5-5v5h5M8 12h8M8 16h8"/></svg>Анализ документа</button>
+      </div>
+      <div class="composer">
+<div class="controls" id="speechControls" style="flex-wrap:wrap;gap:8px;margin-bottom:8px"><label><input id="ttsAuto" type="checkbox"> Читать ответы автоматически</label><select id="ttsLang" aria-label="Язык озвучивания"><option value="auto">Авто · нейроголос</option><option value="windows">Голос Windows (резерв)</option><option value="ru">Русский</option><option value="de">Deutsch</option><option value="lv">Latviešu</option><option value="en">English</option></select><select id="ttsSpeaker" aria-label="Русский голос"><option value="eugene">Евгений</option><option value="aidar">Айдар</option><option value="kseniya">Ксения</option><option value="xenia">Ксения 2</option><option value="baya">Бая</option></select><label>Скорость <input id="ttsRate" type="range" min="-5" max="5" value="0"></label><label>Громкость <input id="ttsVol" type="range" min="0" max="100" value="80"></label><button id="ttsLast">🔊 Читать ответ</button><button id="ttsStop">■ Стоп звука</button><small id="ttsStatus" role="status">Готово</small></div>
+<div id="micPanel" style="display:none;background:var(--panel);padding:10px;border:1px solid var(--line2);border-radius:12px;margin-bottom:8px">
+<div class="row" style="padding:4px"><b id="micState">Микрофон</b><div class="sp"></div><span id="micTimer">00:00</span></div>
+<div class="controls"><select id="micDevice" aria-label="Устройство записи"><option value="">По умолчанию Windows</option></select><button id="micRefresh">Обновить устройства</button></div>
+<div class="track" style="height:12px;margin:6px 0"><div class="fill" id="micLevel" style="width:0;background:linear-gradient(90deg,#38d6c4,#4ade80,#f4b94f,#ff6b6b)"></div></div><div class="row" style="padding:4px"><small>−60 дБFS</small><div class="sp"></div><small id="micDb">—</small><div class="sp"></div><small>0 дБFS</small></div><p id="micError" style="color:var(--red);overflow-wrap:anywhere"></p></div>
+        <textarea id="inp" placeholder="Введите вопрос или задачу…" aria-label="Сообщение"></textarea>
+        <div class="comp-bar">
+          <button class="tool" aria-label="Прикрепить файл" title="Файл"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M21 11l-9 9a5 5 0 0 1-7-7l9-9a3.5 3.5 0 0 1 5 5l-9 9a2 2 0 0 1-3-3l8-8"/></svg><span>Файл / фото</span></button>
+          
+          <button class="tool" aria-label="Голос" title="Голос"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v4"/></svg><span>Микрофон</span></button>
+          <span class="hint">Enter — отправить, Shift+Enter — новая строка</span>
+          <div class="sp"></div>
+          <button class="tool" id="stopBtn" title="Остановить задачу">■ Стоп</button><button class="send" id="send">Отправить</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+<main class="view" id="v-myagents"><section class="card full"><h2>Мои агенты · общий движок моделей</h2><p class="section-note">Любая задача на русском языке. Один вычислительный запрос за раз. Захват экрана — только локально. Анализ экрана можно сочетать с интернетом. Управление Windows и внешняя проверка в режиме захвата ограничены. Для анализа экрана после подготовки Qwen VL начинается отсчёт 5 секунд. Простые команды запуска приложений выполняются напрямую. После перезапуска задачи не стартуют автоматически.</p><div class="agent-layout"><div class="agent-editor"><div class="agent-form"><label>Название<input id="agentName" maxlength="80" placeholder="Например: Помощник рабочего стола"></label><label>Модель<select id="agentModel"><option value="auto">Автоматически</option><option value="text">Qwen 35B</option><option value="deep">Qwen 32B</option><option value="deepcode">Coder 32B</option><option value="vision">Qwen VL</option></select></label><label class="wide">Задача<textarea id="agentTask" maxlength="12000" placeholder="Опишите, что должен делать агент, например: анализируй ошибки на рабочем столе и предложи решение"></textarea></label><label>Количество запусков (1–100)<input id="agentCount" type="number" min="1" max="100" value="1"></label><label>Интервал после ответа, секунд<input id="agentInterval" type="number" min="15" max="86400" value="60"></label><label class="flag"><input type="checkbox" id="agentScreen"><span>Захват и анализ рабочего стола</span><strong class="flag-state" id="agentScreenState">ВЫКЛ</strong></label><label class="flag"><input type="checkbox" id="agentControl"><span>Управление Windows (с подтверждением действий)</span><strong class="flag-state" id="agentControlState">ВЫКЛ</strong></label><label class="flag"><input type="checkbox" id="agentAllScreens" disabled><span>Все мониторы (по умолчанию основной)</span><strong class="flag-state" id="agentAllScreensState">ВЫКЛ</strong></label><label class="flag"><input type="checkbox" id="agentWeb"><span>Интернет в отдельном профиле Chrome</span><strong class="flag-state" id="agentWebState">ВЫКЛ</strong></label><label class="flag"><input type="checkbox" id="agentVerify"><span title="Внешним ИИ отправляется только текущий текст поручения">Независимые ответы внешних ИИ</span><strong class="flag-state" id="agentVerifyState">ВЫКЛ</strong></label></div><div class="controls" id="agentFormButtons"><button id="agentSave">Создать агента</button><button id="agentNew">Новый агент</button></div></div><div class="agent-workspace"><p id="agentNotice" class="section-note" aria-live="polite"></p><div id="agentList"></div><div id="agentFollow" hidden><label for="agentQuestion">Сообщение агенту</label><textarea id="agentQuestion" placeholder="Задайте уточняющий вопрос или новую разовую задачу"></textarea><div class="controls"><button id="agentSend" class="send">Отправить</button><button id="agentTtsStop">■ Стоп звука</button><small id="agentTtsStatus" role="status">Готово</small></div></div></div></div></section></main>
+  <main class="view" id="v-agents"><section class="card full"><h2>Внешние ИИ</h2><p class="section-note">Вход в ChatGPT, Claude, Gemini, Grok и резервные сервисы через Chrome. При включённой проверке им передаётся текст вопроса и контекст. Не включайте её для конфиденциальных задач.</p><div class="controls"><button data-action="login"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 17l5-5-5-5m5 5H3m12-8h6v16h-6"/></svg>Входы во внешние ИИ</button></div></section></main>
+  <main class="view" id="v-models"><section class="card full"><h2>Модели — выбор и загрузка</h2><p class="section-note">Статус файлов обновляется каждые 3 секунды. Активная модель — запущенный сервер, а не просто скачанные веса.</p><p id="modelReason" class="section-note"></p><p id="tuneProgress" class="section-note" hidden></p><div class="controls" id="tuneControls" hidden><button data-action="tune_pause">Пауза</button><button data-action="tune_resume">Продолжить</button><button data-action="tune_stop">Остановить тесты</button></div><div id="tuneVram" class="section-note"></div><div id="tuneRates" class="section-note"></div><p id="optProfile" class="section-note"></p><div id="modelList" class="list"></div><div class="controls"><button data-action="show_models"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h16v16H4zM9 9h6v6H9z"/></svg>Файлы и состояние моделей</button><button data-action="updates"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5"/></svg>Проверить обновления</button><button data-action="folders"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5h7l3 3h8v12H3z"/></svg>Папки установки</button></div></section></main>
+  <main class="view" id="v-music"><section class="card full"><h2>Музыка и аудио</h2><div class="controls"><button data-model="musicgen">MusicGen</button><button data-model="music">Быстрый синтез WAV</button><button data-action="audio"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18V5l12-2v13M9 18a3 2 0 1 1-3-2c2 0 3 1 3 2m12-2a3 2 0 1 1-3-2c2 0 3 1 3 2"/></svg>Аудио → текст</button><button data-action="music_folder"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5h7l3 3h8v12H3z"/></svg>Открыть музыку</button></div><p>Выберите движок и напишите задачу во вкладке «Чат».</p></section></main>
+  <main class="view" id="v-memory"><section class="card full"><h2>Память</h2><div class="controls"><button data-action="memory"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6c0-4 16-4 16 0v12c0 4-16 4-16 0V6m0 0c0 4 16 4 16 0M4 12c0 4 16 4 16 0"/></svg>Открыть память</button><button data-action="verify_memory"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12l5 5 11-11"/></svg>Проверить память</button><button data-action="cleanup"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M8 6V3h8v3M6 6l1 15h10l1-15"/></svg>Очистка памяти</button></div></section></main>
+  <main class="view" id="v-diag"><section class="card full"><h2>Диагностика</h2><pre class="log-mono" id="diagLog"></pre><div class="controls"><button id="copyDiag">Копировать отчёт</button><button id="saveDiag">Сохранить TXT</button><button data-action="external">Проверить внешние ИИ в Chrome</button><button data-action="diagnostics"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12h4l3-7 4 14 3-7h4"/></svg>Полная диагностика</button><button data-action="retry_sensors"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 7a8 8 0 1 0 1 8M20 3v5h-5"/></svg>Переподключить датчики</button><button data-action="quit"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2v10M6 5a8 8 0 1 0 12 0"/></svg>Завершить агент</button></div></section></main>
+  <main class="view" id="v-settings"><section class="card full"><h2>Настройки приложения</h2><p class="section-note">Настройки сохраняются в существующей папке данных. Модели и движки при обновлении интерфейса не удаляются.</p><div class="controls"><button data-action="settings">Открыть файл настроек</button><button data-action="folders">Папки установки</button><button data-action="quit" class="danger">Завершить агент</button></div><div class="controls" id="prefForm"><label>Шагов Windows <input id="prefSteps" type="number" min="8" max="128" value="32"></label><label>Токенов ответа <input id="prefTokens" type="number" min="128" max="8192" value="2048"></label><label>Температура генерации <input id="prefTemp" type="number" min="0" max="1.5" step="0.1" value="0.7"></label><label>Страниц поиска <input id="prefPages" type="number" min="1" max="10" value="3"></label><label><input id="prefWindow" type="checkbox" checked> Открывать окно агента</label><label><input id="prefChrome" type="checkbox"> Открывать Chrome агента заранее</label><label><input id="prefCookies" type="checkbox"> Разрешить принимать все cookies (включая необязательные)</label><label>GPU / RAM: Автоматически (приоритет GPU)</label><label>Движок <select id="prefBackend"><option value="vulkan">Vulkan · база для AutoTune PRO</option></select></label><label>Контекст <input id="prefCtx" type="number" min="2048" max="131072" value="8192" required></label><label>Потоки CPU <input id="prefThreads" type="number" min="1" max="128" value="12" required></label><label>CPU MoE (0 = авто) <input id="prefMoe" type="number" min="0" max="128" value="0" required></label><label>Квант Qwen4 <select id="prefQuant"><option value="UD-Q4_K_XL">Q4 XL · 36,2 ГБ</option><option value="UD-Q5_K_XL" selected>Q5 XL · 43,2 ГБ</option><option value="UD-Q6_K_XL">Q6 XL · 52,2 ГБ</option><option value="UD-Q8_K_XL">Q8 XL · 62,3 ГБ</option><option value="Q8_0">Q8_0 · 60 ГБ</option></select></label><label>Предел кэша экспертов (МиБ) <input id="prefCacheMax" type="number" min="512" max="16384" step="512" value="16384"></label><label><input id="prefCache" type="checkbox" checked> Динамический MoE Expert Cache</label><label><input id="prefTune" type="checkbox" checked> AutoTune PRO · сравнить движки и профили</label><label><input id="prefMTP" type="checkbox" checked> Сравнить MTP при поддержке</label><label><input id="prefVisualResearch" type="checkbox"> Визуальный поиск VL в ручном режиме</label><button id="prefSave">Сохранить настройки</button></div><p class="section-note">GPU: автоматическое распределение GPU/RAM с резервными профилями. CPU MoE применяется к текстовой модели 35B; 0 — автоматический подбор. После изменения движка, контекста или потоков перезапустите приложение. Контекст может уменьшаться при нехватке памяти.</p><p class="section-note">Авто-поиск: встроенный SearXNG (JSON) → DDGS → Chrome/VL при недостатке источников. Wolfram Alpha включён для вычислительных запросов. Служба запускается только при необходимости; состояние и сбои — в журнале.</p><p id="prefNotice" class="section-note" role="status"></p><p id="buildLabel" class="section-note"></p></section></main>
+</div>
+
+<script>
+const $=id=>document.getElementById(id); let current={}, voiceId=0, lastMessages='', initialized=false, history=[], lastQuickPrefix='';
+$('copyDiag').onclick=async()=>{try{await navigator.clipboard.writeText($('diagLog').textContent);$('copyDiag').textContent='Скопировано'}catch{const sel=getSelection();sel.selectAllChildren($('diagLog'));$('copyDiag').textContent='Нажмите Ctrl+C'}};
+$('saveDiag').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([$('diagLog').textContent],{type:'text/plain;charset=utf-8'}));a.download='LocalAgent-diagnostic.txt';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),3000)};
+async function action(action,value){try{const r=await fetch('action',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action,value})});if(!r.ok)throw Error(r.status);return true;}catch(e){$('stText').textContent='Ошибка связи: '+e.message;return false;}}
+function tab(name){document.querySelectorAll('.tab').forEach(t=>t.setAttribute('aria-selected',t.dataset.v===name));document.querySelectorAll('.view').forEach(v=>v.classList.toggle('on',v.id==='v-'+name));}
+document.querySelectorAll('.tab').forEach(t=>t.onclick=()=>tab(t.dataset.v));
+$('settingsBtn').onclick=()=>tab('settings');
+let prefsLoaded=false;$('prefSave').onclick=()=>{if(!$('prefForm').querySelectorAll('input')[0].checkValidity()||[...$('prefForm').querySelectorAll('input')].some(x=>!x.checkValidity())){$('prefNotice').textContent='Проверьте диапазоны';return;}action('save_settings',{desktop_steps:Number($('prefSteps').value),max_new:Number($('prefTokens').value),temperature:Number($('prefTemp').value),web_pages:Number($('prefPages').value),agent_auto_window:$('prefWindow').checked,agent_auto_chrome:$('prefChrome').checked,accept_cookies:$('prefCookies').checked,backend:$('prefBackend').value,ctx:Number($('prefCtx').value),threads:Number($('prefThreads').value),n_cpu_moe:Number($('prefMoe').value),model_quant:$('prefQuant').value,moe_cache_max_mib:Number($('prefCacheMax').value),moe_cache:$('prefCache').checked,auto_tune:$('prefTune').checked,moe_mtp:$('prefMTP').checked,visual_web_research:$('prefVisualResearch').checked});};
+function renderPrefs(s){if(!prefsLoaded&&s.preferences){let p=s.preferences;for(const [id,k] of [['prefSteps','desktop_steps'],['prefTokens','max_new'],['prefTemp','temperature'],['prefPages','web_pages'],['prefBackend','backend'],['prefCtx','ctx'],['prefThreads','threads'],['prefMoe','n_cpu_moe'],['prefQuant','model_quant'],['prefCacheMax','moe_cache_max_mib']])$(id).value=p[k];$('prefWindow').checked=p.agent_auto_window;$('prefChrome').checked=p.agent_auto_chrome;$('prefCookies').checked=!!p.accept_cookies;for(const [id,k] of [['prefCache','moe_cache'],['prefTune','auto_tune'],['prefMTP','moe_mtp'],['prefVisualResearch','visual_web_research']])$(id).checked=!!p[k];prefsLoaded=true;}$('prefSave').disabled=!!s.busy||!!s.recording||!s.ready;$('prefNotice').textContent=s.action_notice||'';}
+
+document.querySelectorAll('[data-action]').forEach(t=>t.onclick=()=>{if(t.dataset.action==='quit'&&!confirm('Завершить LocalAgent?'))return;if(t.dataset.action==='cleanup'&&!confirm('Очистить устаревшие и опровергнутые записи памяти?'))return;if(t.dataset.action==='verify_memory'&&!confirm('Отправить непроверенные факты внешним ИИ?'))return;action(t.dataset.action)});
+document.querySelectorAll('[data-model]').forEach(t=>t.onclick=()=>{action('model',t.dataset.model);tab('chat')});
+let sending=false;async function send(){let text=$('inp').value.trim();if(sending||!text||!current.ready||current.busy||current.recording)return;sending=true;try{if(searchDirty&&!await commitSearch())return;const ok=await action($('desktopCheck').checked?'desktop_send':'send',text);if(ok){$('inp').value='';$('send').disabled=true;current.busy=true;$('desktopCheck').checked=false;}}finally{sending=false;}}
+$('send').onclick=send;$('inp').onkeydown=e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();send()}};
+$('stopBtn').onclick=()=>action('stop');$('clearBtn').onclick=()=>{if(confirm('Очистить текущий диалог?'))action('clear')};$('sugg').onclick=async e=>{const b=e.target.closest('button[data-prompt]');if(!b||b.disabled)return;const input=$('inp');const prefix=b.dataset.prompt;let draft=input.value;if(lastQuickPrefix&&draft.startsWith(lastQuickPrefix))draft=draft.slice(lastQuickPrefix.length);input.value=draft.startsWith(prefix)?draft:prefix+draft;lastQuickPrefix=prefix;input.focus();input.setSelectionRange(input.value.length,input.value.length);if(b.dataset.quickWeb==='true'&&current.ready&&!current.busy&&!current.recording){await action('web',true);$('webCheck').checked=true;}if(b.dataset.quickFile==='true'&&current.ready&&!current.busy&&!current.recording){await action('files');}};
+document.querySelector('[aria-label="Прикрепить файл"]').onclick=()=>action('files');const mic=document.querySelector('[aria-label="Голос"]');mic.onclick=()=>{ $('micPanel').style.display='block';$('micState').textContent=current.recording?'Остановка записи…':'Запуск записи…';action('mic');};
+$('micRefresh').onclick=()=>action('mic_devices');$('micDevice').onchange=()=>action('mic_select',$('micDevice').value===''?null:Number($('micDevice').value));
+let micListKey='';function renderMic(s){let m=s.mic||{},active=!!s.recording;let list=s.mic_devices||[],key=JSON.stringify(list);if(key!==micListKey){micListKey=key;$('micDevice').replaceChildren(new Option('По умолчанию Windows',''),...list.map(d=>new Option(d.name,d.id)));}if(document.activeElement!==$('micDevice'))$('micDevice').value=s.mic_device??'';$('micDevice').disabled=active||s.busy;$('micRefresh').disabled=active||s.busy;if(active||s.mic_error)$('micPanel').style.display='block';$('micState').textContent=active?'● Запись · '+(m.device||''):s.mic_error?'Ошибка записи / распознавания':s.busy?'Обработка / задача':'Микрофон готов';let sec=m.seconds||0;$('micTimer').textContent=String(Math.floor(sec/60)).padStart(2,'0')+':'+String(sec%60).padStart(2,'0');$('micLevel').style.width=active&&Number.isFinite(m.rms)?Math.max(0,Math.min(100,(m.rms+60)/60*100))+'%':'0%';$('micDb').textContent=active&&Number.isFinite(m.rms)?m.rms+' дБFS · пик '+m.peak:'—';$('micError').textContent=s.mic_error||m.warning||'';}
+
+$('modelSelect').onchange=e=>action('model',e.target.value);$('modeSelect').onchange=e=>action('mode',e.target.value);$('webCheck').onchange=e=>action('web',e.target.checked);$('verifyCheck').onchange=e=>action('verify',e.target.checked);let searchDirty=false,searchPending=null,searchSubmitting=false;
+const searchInputs=()=>[...$('searchChecks').querySelectorAll('input')];
+const searchLabels={google:'Google.de',bing:'Bing',duckduckgo:'DuckDuckGo',brave:'Brave',mojeek:'Mojeek',startpage:'Startpage'};
+function searchDraft(){let mode=$('searchSelect').value;const all=searchInputs().map(e=>e.value);return {mode:mode==='auto'?'auto':'manual',selected:mode==='auto'?all:mode==='manual'?searchInputs().filter(e=>e.checked).map(e=>e.value):[mode]};}
+function showSearchDraft(){let d=searchDraft();$('searchEffective').textContent=(searchDirty?'Не применено: ':searchPending?'Применение: ':'Активные: ')+(d.mode==='auto'?'все 6':d.selected.map(k=>searchLabels[k]||k).join(', ')||'ничего не выбрано');$('searchSummary').textContent='Поисковики · '+(d.mode==='auto'?'Авто (6)':d.selected.map(k=>searchLabels[k]||k).join(', ')||'не выбраны')+(searchDirty?' *':'')+' ▾';}
+$('searchSelect').onchange=()=>{const mode=$('searchSelect').value;if(mode==='auto')searchInputs().forEach(e=>e.checked=true);else if(mode!=='manual')searchInputs().forEach(e=>e.checked=e.value===mode);searchDirty=true;searchPending=null;showSearchDraft();};
+$('searchChecks').onchange=e=>{if(e.target.type!=='checkbox')return;$('searchSelect').value='manual';searchDirty=true;searchPending=null;showSearchDraft();};
+async function commitSearch(){if(searchSubmitting)return false;const d=searchDraft();if(!d.selected.length){$('searchEffective').textContent='Выберите хотя бы один поисковик';$('searchPanel').open=true;return false;}searchSubmitting=true;try{if(!await action('search',d))return false;searchDirty=false;searchPending=d;showSearchDraft();return true;}finally{searchSubmitting=false;}}
+$('searchApply').onclick=async()=>{if(await commitSearch())$('searchPanel').open=false;};
+function renderSearch(s){const active={mode:s.search==='auto'?'auto':'manual',selected:s.search==='auto'?searchInputs().map(e=>e.value):s.search==='manual'?(s.search_selected||[]):s.search?[s.search]:[]};if(searchPending&&active.mode===searchPending.mode&&active.selected.length===searchPending.selected.length&&searchPending.selected.every(k=>active.selected.includes(k)))searchPending=null;if(!searchDirty&&!searchPending&&!searchSubmitting&&s.search){$('searchSelect').value=active.mode;searchInputs().forEach(e=>e.checked=active.selected.includes(e.value));}showSearchDraft();searchInputs().forEach(e=>e.disabled=!!s.busy||!!s.recording||searchSubmitting);$('searchApply').disabled=!!s.busy||!!s.recording||searchSubmitting;}
+const numeric=v=>{let m=String(v??'').match(/-?\d+(?:[.,]\d+)?/);return m?Number(m[0].replace(',','.')):null};
+function bar(id,n,max){$(id).style.width=n===null?'0%':Math.max(0,Math.min(100,n/max*100))+'%'}
+function display(id,value){const el=$(id);const raw=String(value??'Нет данных');const compact=el.matches('.m b,.bar-row em,.load-meta b,.pct');const unavailable=compact&&/^(ожидание|ожидание данных|нет данных|н\/д|—)$/i.test(raw.trim());el.classList.toggle('is-unavailable',unavailable);el.textContent=unavailable?(/^ожидание/i.test(raw.trim())||(!current.ready&&raw.trim()==='—')?'Ожидание':'Нет данных'):raw;el.title=raw;}
+
+const liveSamples={cpu:[],gpu:[],ram:[],vram:[]};let liveLast=-Infinity;
+function livePercent(value){const match=String(value??'').match(/^\s*(\d+(?:[.,]\d+)?)\s*%\s*$/);return match?Math.min(100,Number(match[1].replace(',','.'))):null;}
+function liveRatio(value){const match=String(value??'').match(/^\s*(\d+(?:[.,]\d+)?)\s*\/\s*(\d+(?:[.,]\d+)?)/);if(!match)return null;const used=Number(match[1].replace(',','.')),total=Number(match[2].replace(',','.'));return total>0?Math.min(100,100*used/total):null;}
+function liveUpdate(c,now=performance.now()){
+ if(now-liveLast<1000)return;liveLast=now;
+ const values={cpu:livePercent(c.cpu),gpu:livePercent(c.gpu_load),ram:liveRatio(c.ram),vram:liveRatio(c.vram)};
+ for(const [key,value] of Object.entries(values)){
+  const a=liveSamples[key];a.push({t:now,v:value});while(a.length&&a[0].t<now-60000)a.shift();
+  let path='',prev=null;for(const p of a){if(p.v===null){prev=null;continue;}const x=Math.max(0,160*(1-(now-p.t)/60000)),y=59-p.v*.58;path+=(prev!==null&&p.t-prev<=2500?'L':'M')+x.toFixed(2)+' '+y.toFixed(2)+' ';prev=p.t;}
+  $('live-'+key+'-line').setAttribute('d',path);$('live-'+key+'-value').textContent=value===null?'—':value.toFixed(0)+'%';bar('live-'+key+'-bar',value,100);
+ }
+ $('live-note').textContent=Object.values(values).every(v=>v===null)?'Нет данных от датчиков':Object.values(values).some(v=>v===null)?'— датчик недоступен · шкала 0–100%':'Реальные показания · шкала 0–100%';
+}
+
+
+let editAgent=null,agentFingerprint='';
+const agentOnly=(location.hash.match(/^#agent=([a-f0-9]{32})$/)||[])[1]||'';
+function resetAgent(){editAgent=null;$('agentSave').textContent='Создать агента';$('agentName').value='';$('agentTask').value='';$('agentModel').value='auto';$('agentCount').value=1;$('agentInterval').value=60;for(const x of ['agentScreen','agentControl','agentAllScreens','agentWeb','agentVerify'])$(x).checked=false;agentFlags();}
+function agentFlags(){const control=$('agentControl').checked;if(control)$('agentScreen').checked=true;$('agentScreen').disabled=control;const screen=$('agentScreen').checked;$('agentModel').disabled=false;$('agentAllScreens').disabled=!screen||control;if(!screen||control)$('agentAllScreens').checked=false;$('agentWeb').disabled=control;if(control)$('agentWeb').checked=false;$('agentVerify').disabled=screen||!$('agentWeb').checked;if($('agentVerify').disabled)$('agentVerify').checked=false;for(const id of ['agentScreen','agentControl','agentAllScreens','agentWeb','agentVerify']){const el=$(id),st=$(id+'State');st.textContent=el.checked?'ВКЛ':'ВЫКЛ';st.classList.toggle('on',el.checked);}}
+for(const id of ['agentScreen','agentControl','agentAllScreens','agentWeb','agentVerify'])$(id).onchange=agentFlags;$('agentNew').onclick=resetAgent;agentFlags();
+$('agentSave').onclick=()=>{let v={id:editAgent,name:$('agentName').value,task:$('agentTask').value,model:$('agentModel').value,count:Number($('agentCount').value),interval:Number($('agentInterval').value),screen:$('agentScreen').checked,control:$('agentControl').checked,all_screens:$('agentAllScreens').checked,web:$('agentWeb').checked,verify:$('agentVerify').checked};if(!v.name.trim()||!v.task.trim()||!Number.isInteger(v.count)||v.count<1||v.count>100||!Number.isInteger(v.interval)||v.interval<15||v.interval>86400){alert('Проверьте название, задачу, количество и интервал.');return;}if(v.verify&&!confirm('Только текст текущей задачи будет передан выбранным внешним ИИ. Продолжить?'))return;action('agent_save',v);resetAgent();};
+function isAgentBusy(a){return !!a.active||a.left>0;}
+function screenConsent(a){if(a.control&&!confirm('Разрешить управление Windows для этой задачи? Прямой запуск указанного приложения разрешён; остальные действия требуют отдельного подтверждения. Снимки остаются локально.'))return false;return !a.screen||confirm('Будет захвачен '+(a.all_screens?'весь рабочий стол на всех мониторах':'основной монитор')+'. Снимки обрабатываются локально, текст результата сохраняется. При включённом интернете поисковикам передаётся только текст поручения, не снимок или история. Не оставляйте на экране конфиденциальные данные. Продолжить?');}
+function showAgents(items){
+ const visible=agentOnly?items.filter(a=>a.id===agentOnly):items;
+ const selected=visible[0];if(agentOnly){$('agentFollow').hidden=!selected;$('agentSend').disabled=!selected||isAgentBusy(selected);if(selected)document.querySelector('.top h1').textContent=selected.name;}
+ const fp=JSON.stringify(visible);if(fp===agentFingerprint)return;agentFingerprint=fp;const target=$('agentList');const prev=target.querySelector('.agent-result');const scroll=prev?prev.scrollTop:0;const bottom=!prev||prev.scrollHeight-prev.scrollTop-prev.clientHeight<70;target.replaceChildren();
+ if(!visible.length){let p=document.createElement('p');p.className='section-note';p.textContent=agentOnly?'Агент не найден.':'Создайте первого агента, указав его задачу.';target.append(p);return;}
+ for(const a of visible){let box=document.createElement('div');box.className='agent-entry';let h=document.createElement('h3');h.textContent=a.name+' · '+a.state;box.append(h);let desc=document.createElement('p');desc.textContent=a.task+' · '+(current.models?.[a.model]||({'vision':'Qwen VL','auto':'Автоматический выбор','text':'Qwen 35B','deep':'Qwen 32B','deepcode':'Coder 32B'}[a.model]||a.model))+(a.control?' · Управление Windows':a.screen?' · Экран (локально)':'')+' · Осталось циклов: '+a.left;box.append(desc);let tools=document.createElement('div');tools.className='controls';function btn(label,fn,disabled=false){let b=document.createElement('button');b.textContent=label;b.onclick=fn;b.disabled=disabled;tools.append(b);}const busy=isAgentBusy(a);btn('Запустить',()=>{if(screenConsent(a))action('agent_start',a.id)},busy);btn('Стоп',()=>action('agent_stop',a.id),!busy);if(!agentOnly)btn('Диалог',()=>action('agent_open',a.id));if(a.web)btn('Chrome',()=>action('agent_chrome',a.id),a.active);if(!agentOnly){btn('Настроить',()=>{editAgent=a.id;$('agentSave').textContent='Сохранить изменения';$('agentName').value=a.name;$('agentTask').value=a.task;$('agentModel').value=a.model;$('agentCount').value=a.count;$('agentInterval').value=a.interval;$('agentScreen').checked=a.screen;$('agentControl').checked=!!a.control;$('agentAllScreens').checked=a.all_screens;$('agentWeb').checked=a.web;$('agentVerify').checked=a.verify;agentFlags();$('agentName').focus();},busy);btn('Удалить',()=>{if(confirm('Удалить профиль агента? Его файлы памяти сохранятся.'))action('agent_delete',a.id)},busy);}box.append(tools);
+ const monitor=document.createElement('div');monitor.className='card';const title=document.createElement('h2');title.textContent='Мониторинг · '+(a.elapsed||0)+' сек. · '+a.state;monitor.append(title);const events=document.createElement('div');events.className='log-mono';events.style.maxHeight='180px';for(const e of (a.events||[]).slice(-20)){const line=document.createElement('div');line.textContent=e.time+'  '+e.text;events.append(line);}if(!events.children.length)events.textContent='Действий пока нет';monitor.append(events);if(a.frame_version){const img=document.createElement('img');img.src='frame/'+a.id+'?v='+a.frame_version;img.alt='Последний локальный снимок рабочего стола';img.style.cssText='max-width:100%;max-height:420px;object-fit:contain;display:block;margin-top:8px';monitor.append(img);}box.append(monitor);
+ if(a.result||(agentOnly&&(a.history?.length||a.active))){let result=document.createElement('div');result.className='agent-result';if(agentOnly){for(const x of a.history||[]){let msg=document.createElement('div');msg.className='msg '+(x.role==='user'?'me':'bot');if(x.role==='assistant'){formatBot(msg,x.content);addRead(msg,x.content);}else msg.textContent=x.content;result.append(msg);}if(a.active){let q=document.createElement('div');q.className='msg me';q.textContent=a.question||a.task;result.append(q);let m=document.createElement('div');m.className='msg bot';formatBot(m,a.result||'Ожидание ответа…');result.append(m);}}else{let m=document.createElement('div');m.className='msg bot';formatBot(m,a.result);if(!a.active)addRead(m,a.result);result.append(m);}box.append(result);target.append(box);if(agentOnly)result.scrollTop=bottom?result.scrollHeight:scroll;}else target.append(box);
+ }
+}
+$('agentSend').onclick=()=>{const a=(current.agents||[]).find(x=>x.id===agentOnly);const text=$('agentQuestion').value.trim();if(a&&text&&!isAgentBusy(a)&&screenConsent(a)){action('agent_send',{id:a.id,text});$('agentQuestion').value='';}};
+$('agentQuestion').onkeydown=e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();$('agentSend').click();}};
+if(agentOnly){document.body.classList.add('agent-only');tab('myagents');}
+function readText(t){if(!t||current.recording)return;action('speak',{text:t,lang:$('ttsLang').value,speaker:$('ttsSpeaker').value,rate:Number($('ttsRate').value),volume:Number($('ttsVol').value)});}
+function addRead(el,t){if(!String(t||'').trim())return;const b=document.createElement('button');b.type='button';b.className='speech-read';b.textContent='🔊 Озвучить';b.style.cssText='display:block;margin-top:8px;color:var(--teal);font-size:12px';b.onclick=()=>readText(t);el.append(b);}
+$('ttsLast').onclick=()=>{const x=(current.messages||[]).filter(x=>x.tag==='bot'&&x.text.trim()).at(-1);if(x)readText(x.text);};$('ttsStop').onclick=$('agentTtsStop').onclick=()=>action('speak_stop');
+let ttsWasBusy=false,ttsBefore='';
+function renderSpeech(s){const o=s.speech_output||{};for(const id of ['ttsStatus','agentTtsStatus'])$(id).textContent=o.status||'Готово';for(const id of ['ttsStop','agentTtsStop'])$(id).disabled=!o.active;const x=(s.messages||[]).filter(x=>x.tag==='bot'&&x.text.trim()).at(-1);$('ttsLast').disabled=!x||s.busy||s.recording;if(!ttsWasBusy&&s.busy)ttsBefore=x?.text.trim()||'';if(ttsWasBusy&&!s.busy&&!s.recording&&!agentOnly&&$('ttsAuto').checked&&x&&x.text.trim()!==ttsBefore)readText(x.text);ttsWasBusy=!!s.busy;}
+function plainLinks(node,t){const rx=/https?:\/\/[^\s<>"'\]]+/g;let pos=0;for(const m of t.matchAll(rx)){node.append(document.createTextNode(t.slice(pos,m.index)));const url=m[0].replace(/[.,;:!?)]*$/,'');try{const u=new URL(url);if(!['http:','https:'].includes(u.protocol))throw Error('scheme');const a=document.createElement('a');a.textContent=url;a.href=url;a.target='_blank';a.rel='noopener noreferrer';a.style.cssText='color:var(--teal);overflow-wrap:anywhere;';node.append(a);node.append(document.createTextNode(m[0].slice(url.length)));}catch(e){node.append(document.createTextNode(m[0]));}pos=m.index+m[0].length;}node.append(document.createTextNode(t.slice(pos)));}
+function formatBot(el,raw){const lines=String(raw).replace(/(\\\[[\s\S]*?\\\]|\$\$[\s\S]*?\$\$)/g,m=>m.replace(/\n/g,' ')).split('\n');function add(tag,t,parent=el){let node=document.createElement(tag);node.textContent=t;parent.append(node);return node;}function inline(node,t){for(const piece of t.split(/(\*\*[^*]+\*\*)/g)){if(piece.startsWith('**')&&piece.endsWith('**'))add('strong',piece.slice(2,-2),node);else plainLinks(node,piece);}}for(let i=0;i<lines.length;i++){let line=lines[i];if(line.startsWith('```')){let buf=[];while(++i<lines.length&&!lines[i].startsWith('```'))buf.push(lines[i]);add('pre',buf.join('\n'));continue;}if(line.includes('|')&&i+1<lines.length&&/^\s*\|?[\s:|-]+\|[\s:|-]+$/.test(lines[i+1])){let table=add('table',''),head=add('tr','',table);const cells=x=>x.trim().replace(/^\||\|$/g,'').split('|').map(z=>z.trim());for(const c of cells(line))inline(add('th','',head),c);i++;while(i+1<lines.length&&lines[i+1].includes('|')&&lines[i+1].trim()){let row=add('tr','',table);for(const c of cells(lines[++i]))inline(add('td','',row),c);}continue;}let h=line.match(/^(#{1,6})\s+(.*)$/);if(h){inline(add(h[1].length===1?'h2':'h3',''),h[2]);continue;}if(line.trim())inline(add('p',''),line);}if(!current.busy&&window.MathJax?.typesetPromise){requestAnimationFrame(()=>{if(el.isConnected)window.MathJax.typesetPromise([el]).catch(()=>{});});}}
+
+let jobEventsKey='';function showJobEvents(s){const rows=Array.isArray(s.job_events)?s.job_events:[];const el=$('jobMonitorEvents');$('jobMonitor').hidden=!rows.length;const k=JSON.stringify(rows);if(k!==jobEventsKey){jobEventsKey=k;el.textContent=rows.map(x=>x.time+'  '+x.text).join('\n');el.scrollTop=el.scrollHeight;}$('jobMonitorTitle').textContent='Журнал выполнения · '+(s.cards?.elapsed||'—')+' · '+(s.status||'');}
+let speedSamples=[],speedLast=-Infinity;
+function generationGraph(s,c){const now=performance.now();if(!s.busy||now-speedLast<1000)return;speedLast=now;const n=s.busy?numeric(c.speed):null;speedSamples.push({t:now,v:n===null||n<0?null:n});speedSamples=speedSamples.filter(p=>now-p.t<=60000);const max=Math.max(1,...speedSamples.filter(p=>p.v!==null).map(p=>p.v));let path='',pen=false;for(const p of speedSamples){if(p.v===null){pen=false;continue;}const x=300*(1-(now-p.t)/60000),y=44-p.v/max*40;path+=(pen?'L':'M')+x.toFixed(2)+','+y.toFixed(2)+' ';pen=true;}$('spark').innerHTML=`<path d="${path}" fill="none" stroke="#38d6c4" stroke-width="2"/>`;}
+function render(s){current=s;const t=s.tune_progress||{};const tp=$('tuneProgress');if(tp){const paused=s.tune_state==='paused', stopped=s.tune_state==='stopped';
+const controls=$('tuneControls');controls.style.display=t.running||paused||stopped?'flex':'none';controls.hidden=false;
+$('tuneRates').textContent=(s.engine_report||[]).filter(r=>r.e2e_tps||r.generation_tps).map(r=>(r.engine||r.profile)+' '+(r.status||'генерация')+' '+(r.e2e_tps||r.generation_tps)+' ток/с').join(' · ');
+tp.hidden=!t.running&&!stopped&&!paused&&s.ready;
+const pct=Math.min(100,Math.max(0,Number(t.percent??(t.total?100*t.done/t.total:0))));
+const dp=Math.min(100,Math.max(0,Number(s.download?.pct||0)));
+const pair=x=>x.toFixed(1)+'% · осталось '+(100-x).toFixed(1)+'%';
+tp.textContent=stopped?'Остановка тестов · замеры сохранены':paused?'Пауза после текущего замера':!t.running?(s.download?.pct!=null&&dp<100&&!s.ready?s.download.stage+' · '+pair(dp)+' · прошло '+(s.download.elapsed??'—')+' с · осталось '+(s.download.eta||'—'):(s.status||'Подготовка')):`AutoTune PRO · ${t.phase||''} · ${t.done??0}/${t.total??'?'} · ${pair(pct)} · прошло ${t.elapsed??0} с · осталось ${t.eta??'—'} с`;} const video=s.video_memory||{};
+$('tuneVram').textContent=video.total_mib?'VRAM перед запуском · свободно '+video.free_mib+' из '+video.total_mib+' МиБ':'';
+let o=s.optimization||{},m=o.measurement||{};$('optProfile').textContent=o.profile?(s.engine_kind||'llama-vulkan')+' · GPU-профиль: '+o.profile+' · контекст '+o.context+(m.e2e_tps?' · итог '+m.e2e_tps+' ток/с':m.generation_tps?' · замер '+m.generation_tps+' ток/с, prompt '+m.prompt_tps+' ток/с':o.reused?' · сохранённый профиль':'') : ''; showJobEvents(s);renderSpeech(s);renderMic(s);renderPrefs(s);showAgents(s.agents||[]);$('agentNotice').textContent=s.agent_notice||'';let c=s.cards||{},d=s.download||{};display('stText',s.status);document.querySelector('.status').classList.toggle('ready',s.ready&&!s.busy);display('buildLabel',s.build+' · '+s.sensor_mode);display('activeModel',s.active);$('activeRoute').textContent=(s.model_reason||'');$('activeRoute').title=s.model_reason||'';display('mGen',c.speed?.replace(' ток/с',''));display('mPrompt',c.prompt_speed?.replace(' ток/с',''));display('mTime',c.elapsed);display('mCPU',c.cpu);display('mGPU',c.gpu_load);display('mCPUT',c.clock?.replace(' ГГц',''));$('mCPUT').classList.toggle('c-green',numeric(c.clock)!==null);$('mCPUT').style.color=numeric(c.clock)===null?'var(--muted)':'';display('vT',c.gpu_temp);display('vV',c.vram);display('vR',c.ram);bar('fT',numeric(c.gpu_temp),100);const capacity=v=>{let parts=String(v??'').split('/');return parts.length===2?numeric(parts[1]):null};bar('fV',capacity(c.vram)?numeric(c.vram):null,capacity(c.vram)||1);bar('fR',capacity(c.ram)?numeric(c.ram):null,capacity(c.ram)||1);display('extraMetrics',['CPU: '+(c.cpu??'—'),'GPU нагрузка: '+(c.gpu_load??'—'),'Токены входа: '+(c.prompt_tokens??'—'),'Токены ответа: '+(c.tokens??'—'),'Первый токен: '+(c.first??'—'),'Первый видимый: '+(typeof s.generation_detail?.first_visible==='number'?s.generation_detail.first_visible.toFixed(1)+' с':'—'),'Видимый текст: '+(s.generation_detail?.visible_chars??'—')+' символов','Скрытые рассуждения (SSE): '+(s.generation_detail?.reasoning_chars??'—')+' символов','Окончание: '+(s.finish_reason||'—'),s.hardware||''].join('\n'));display('sensorInfo',s.sensor);display('loadStage',d.stage||'Проверка компонентов');const completed=s.ready&&/готовы/i.test(d.stage||'');display('lPct',completed?'Готово':typeof d.pct==='number'?d.pct.toFixed(1)+'%':'—');bar('lFill',completed?100:typeof d.pct==='number'?d.pct:null,100);document.querySelector('.load .load-meta').hidden=completed;display('lSpeed',typeof d.speed==='number'?Math.round(d.speed).toLocaleString('ru-RU')+' кбит/с':'—');display('lEta',d.eta||'—');display('loadBytes',typeof d.done==='number'?(d.done/1e6).toFixed(1)+' / '+(d.total?(d.total/1e6).toFixed(1):'?')+' МБ':'');
+if(!initialized&&s.models){for(const [k,v] of Object.entries(s.models)){let opt=new Option(v,k);$('modelSelect').add(opt);let b=document.createElement('button');let name=document.createElement('span');name.className='model-name';name.textContent=v;let badge=document.createElement('span');badge.className='model-state';badge.textContent='Проверка…';b.append(name,badge);b.className='row';b.dataset.modelButton=k;b.onclick=()=>{action('model',k);tab('chat')};$('modelList').append(b)}initialized=true;}
+const labels={mode:'Авто',builtin:'Встроен',installed:'Скачана',missing:'Не скачана',partial:'Неполные файлы',mismatch:'Другая версия',cached:'Веса в кэше',unknown:'Не проверено'};for(const b of $('modelList').querySelectorAll('[data-model-button]')){const info=(s.model_inventory||{})[b.dataset.modelButton]||{state:'unknown'};const badge=b.querySelector('.model-state');badge.dataset.state=info.state;badge.dataset.active=String(!!info.active);badge.textContent=(info.active?'● Запущена · ':'')+(labels[info.state]||'Не проверено');b.title=info.detail||'';}display('modelReason',s.model_reason||'Причина автовыбора появится после запроса.');
+for(const [id,val] of [['modelSelect',s.model],['modeSelect',s.mode]])if(document.activeElement!==$(id)&&val)$(id).value=val;
+renderSearch(s);$('webCheck').checked=!!s.web;$('verifyCheck').checked=!!s.verify;$('send').disabled=!s.ready||s.busy||s.recording;$('stopBtn').disabled=!s.busy&&!s.recording;mic.style.color=s.recording?'#ff6b6b':'';mic.title=s.recording?'Остановить запись':'Микрофон';mic.querySelector('span').textContent=s.recording?'Стоп записи':'Микрофон';mic.disabled=!s.ready||(s.busy&&!s.recording);$('clearBtn').disabled=!s.ready||!!s.busy||!!s.recording;const idle=s.ready&&!s.busy&&!s.recording;for(const b of document.querySelectorAll('[data-action]'))b.disabled=!idle&&!['diagnostics','tune_pause','tune_resume','tune_stop','retry_sensors','quit','save','music_folder'].includes(b.dataset.action);document.querySelector('[aria-label="Прикрепить файл"]').disabled=!idle;for(const id of ['modelSelect','modeSelect','searchSelect','webCheck','verifyCheck','desktopCheck'])$(id).disabled=!idle;for(const b of document.querySelectorAll('[data-model],[data-model-button]')){b.disabled=!idle;b.classList.toggle('active-choice',(b.dataset.model||b.dataset.modelButton)===s.model);}if(s.voice_id&&s.voice_id!==voiceId){voiceId=s.voice_id;$('inp').value+=($('inp').value?' ':'')+s.voice;}
+let messageKey=JSON.stringify([s.busy,s.messages||[]]);if(messageKey!==lastMessages){lastMessages=messageKey;let l=$('log'),bottom=l.scrollHeight-l.scrollTop-l.clientHeight<100;l.replaceChildren();for(const x of s.messages||[]){if(!String(x.text||'').trim())continue;let el=document.createElement('div');el.className='msg '+(x.tag==='user'?'me':x.tag==='sys'?'sys':'bot');if(x.tag==='bot'){formatBot(el,x.text);if(!s.busy)addRead(el,x.text);}else el.textContent=x.text;l.append(el)}if(!l.children.length){let el=document.createElement('div');el.className='msg bot';el.textContent='Чем могу помочь?';l.append(el)}if(bottom)l.scrollTop=l.scrollHeight;}
+for(const b of $('sugg').querySelectorAll('button'))b.disabled=!!s.busy||!!s.recording||((b.dataset.quickWeb==='true'||b.dataset.quickFile==='true')&&!s.ready);if((!s.ready||t.running)&&!s.busy&&tp.textContent)$('stText').textContent=tp.textContent;
+display('diagLog',`${s.local_diagnostic||''}\n${s.external_diagnostic||''}\nДвижок: ${s.engine_kind||''}\n${JSON.stringify(s.engine_report||[],null,2)}\n${s.build||''}\n${s.sensor_mode||''}\n${s.status||''}\n${s.sensor||''}\n${s.hardware||''}`);
+liveUpdate(c);generationGraph(s,c);fitMonitor();
+}
+function fitMonitor(){
+ const col=document.querySelector('#v-chat>.col'),panel=col.querySelector('.live-history');
+ if(!col.clientHeight||innerWidth<981)return;
+ const available=innerHeight-col.getBoundingClientRect().top-10;
+ if(available<300)return;
+ col.style.maxHeight=available+'px';
+ const tiles=[...col.children].filter(e=>e!==panel&&e.offsetHeight);
+ const height=tiles.reduce((v,e)=>v+e.offsetHeight,0);
+ const gaps=tiles.length*parseFloat(getComputedStyle(col).rowGap);
+ const scale=Math.max(.56,Math.min(1,(available-panel.offsetHeight-gaps-5)/Math.max(1,height)));
+ col.style.setProperty('--tile-scale',String(Math.floor(100*scale)/100));
+}
+window.addEventListener('resize',fitMonitor);
+new ResizeObserver(fitMonitor).observe(document.querySelector('#v-chat>.col'));
+fitMonitor();
+async function poll(){try{const r=await fetch('state',{cache:'no-store'});if(!r.ok)throw Error(r.status);render(await r.json());}catch(e){$('stText').textContent='Нет связи с агентом';$('send').disabled=true;liveUpdate({});}finally{setTimeout(poll,500)}}
+// No demo data: all metrics come from the agent.
+for(const id of ['mGen','mPrompt','mTime','mCPU','mGPU','mCPUT','vT','vV','vR','lPct','lSpeed','lEta'])display(id,'Ожидание');for(const id of ['fT','fV','fR','lFill'])bar(id,null,100);$('send').disabled=true;poll();
+</script></body></html>
