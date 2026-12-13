@@ -1,0 +1,45 @@
+name: build-exe
+on: [push, workflow_dispatch]
+permissions:
+  contents: read
+concurrency:
+  group: localagent-alpha4-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  build:
+    runs-on: windows-2025
+    timeout-minutes: 180
+    env:
+      PYTHONUTF8: '1'
+      PYTHONIOENCODING: utf-8
+      REQUIRE_BROWSER_TEST: '1'
+      REQUIRE_VENDOR_TESTS: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          architecture: x64
+      - run: python check_project.py
+      - run: python -m pip install -r requirements.txt numpy scipy pytest
+      - run: python -m pip check
+      - run: python build_ci.py test
+      - uses: ilammy/msvc-dev-cmd@v1
+        with:
+          arch: x64
+      - run: python build_ci.py build
+      - run: python build_ci.py smoke
+      - uses: actions/upload-artifact@v4
+        with:
+          name: LocalAgent
+          path: |
+            dist/LocalAgent.exe
+            *-smoke.json
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: R10-diagnostics
+          path: '*-smoke.json'
+          if-no-files-found: ignore
+          
